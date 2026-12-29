@@ -43,11 +43,14 @@ h1{margin:0;font:200 clamp(44px,8vw,86px)/1 var(--sans);letter-spacing:.3em;text
 h2{margin:0 0 12px;font:400 13px/1.3 var(--sans);letter-spacing:.32em;text-transform:uppercase;color:var(--cyan)}
 h2 b{color:var(--orange);font-weight:500;margin-right:14px}
 p{margin:0 0 12px}
-.prof{display:flex;gap:18px;align-items:center}
+.prof{display:flex;gap:18px;align-items:flex-start}
 .prof img{width:76px;height:76px;border-radius:50%;object-fit:cover;border:1px solid var(--edge);background:#08131f;flex:none}
 .prof .nm{font:400 22px/1.2 var(--sans);color:var(--ice)}
 .prof .id{font:400 13px/1.6 var(--mono);color:var(--dim);word-break:break-all}
-.prof .ab{margin-top:6px;font-size:15px;white-space:pre-line}
+.prof .ab{margin-top:8px;font-size:14.5px;line-height:1.45;max-width:62ch}
+.prof .ab div+div{margin-top:4px}
+.prof .ab .tg{color:var(--dim)}
+.prof .ab a{word-break:break-all}
 .prof .ok{color:var(--green)}
 .links{margin-top:10px;font-size:14px}.links a{margin-right:14px}
 .why p{font-size:17px;line-height:1.7}
@@ -297,13 +300,27 @@ function nip05Check(addr,pub){
 
 /* ---------- profile card ---------- */
 $("pnjump").href="https://njump.me/"+npubOf(PK);
+/* profile bio, condensed: no blank lines, hashtag-only lines joined into one, http(s) links clickable and shortened */
+function shortUrl(u){var t=u.replace(/^https?:\/\//,"").replace(/\/$/,"");return t.length>34?t.slice(0,18)+"…"+t.slice(-12):t}
+function linkify(el,line){var re=/https?:\/\/[^\s<>"']+/g,i=0,m;
+  while((m=re.exec(line))){var u=m[0].replace(/[.,;:!?)\]]+$/,"");el.appendChild(document.createTextNode(line.slice(i,m.index)));
+    var a=document.createElement("a");a.href=u;a.target="_blank";a.rel="noopener nofollow";a.textContent=shortUrl(u);el.appendChild(a);
+    i=m.index+u.length;re.lastIndex=i}
+  el.appendChild(document.createTextNode(line.slice(i)))}
+function showAbout(el,txt){
+  var lines=String(txt).split(/\n+/).map(function(l){return l.trim()}).filter(Boolean),out=[],tags=[];
+  lines.forEach(function(l){if(/^(#[^\s#]+\s*)+$/.test(l))tags.push(l);else{if(tags.length){out.push({t:tags.join(" "),tg:1});tags=[]}out.push({t:l})}});
+  if(tags.length)out.push({t:tags.join(" "),tg:1});
+  el.textContent="";
+  out.slice(0,10).forEach(function(o){var d=document.createElement("div");if(o.tg)d.className="tg";linkify(d,o.t.slice(0,280));el.appendChild(d)})}
+
 fetchProfile(PK).then(function(ev){
   if(!ev){$("pname").textContent="A Rux";$("pver").textContent="(profile not reachable right now)";return}
   var p=parseProfile(ev);
   $("pname").textContent=p.display_name||p.name||"A Rux";
   if(p.picture&&/^https:\/\//.test(p.picture))$("pfp").src=p.picture;
   if(p.nip05)$("pnip").textContent=p.nip05;
-  $("pabout").textContent=(p.about||"").replace(/\n{3,}/g,"\n\n").slice(0,400);
+  showAbout($("pabout"),p.about||"");
   $("pver").innerHTML='<span class="ok">✓ signature checked</span>';
 });
 
