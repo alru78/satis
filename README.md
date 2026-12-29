@@ -24,8 +24,8 @@ listed in a signed Nostr manifest, served by an nsite gateway). Applications ope
 ## Plan
 
 Applications are encrypted to the Satis admin (NIP-17), so only the admin can read them. Logins
-are with Nostr signers only (NIP-07 / NIP-46); the page never sees a private key. Applicants need a
-working NIP-05; teams link their members through signed confirmations; a reference project
+are with Nostr signers only (NIP-07 / NIP-46); the page never sees a private key. Satis is for people:
+bots and AI agents can't apply or vouch. Applicants need a working NIP-05; teams link their members through signed confirmations; a reference project
 (code, community or helping people) is required. Applicants show they are part of the project: the project
 names their npub (README, website, NIP-05 on its domain, NIP-34 repo), or one or two people vouch on
 Nostr (signed event; voucher needs a working NIP-05, not on the team). The admin page shows each

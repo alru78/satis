@@ -39,6 +39,6 @@ else:
     s = s.replace("<!--APPLY-->", "").replace("<!--/APPLY-->", "")
 open(out + "/index.html", "w").write(s)
 PY
-cp src/favicon.svg src/icons/favicon-32.png src/icons/apple-touch-icon.png $OUT/
+cp src/favicon.svg src/icons/favicon-32.png src/icons/apple-touch-icon.png src/icons/avatar-512.png $OUT/
 rm -f $OUT/satis.wasm   # inlined into index.html, not published separately
 echo "built $OUT/index.html ($(wc -c < $OUT/index.html | tr -d ' ') bytes)"

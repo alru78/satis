@@ -147,6 +147,7 @@ footer .eng{color:var(--orange)}
       <li><b>Zap</b>200,000 sats go to your Lightning address, and the award is published here.</li>
     </ol>
     <ul class="rules">
+      <li>Satis is for people. Bots and AI agents can't apply or vouch.</li>
       <li>You need a working NIP-05 address on your Nostr profile.</li>
       <li>Show that you're part of the project: it names your npub (README, website, a NIP-05 on its domain or a Nostr git repo), or one or two people vouch for you on Nostr. Vouchers need a working NIP-05 and can't be on your team; vouches from people in my web of trust count most. If neither fits, tell me how I can check, and I may ask.</li>
       <li>One application per npub per round, as a lead or as a team member.</li>
@@ -274,14 +275,19 @@ function fetchProfile(pub){
 function parseProfile(ev){try{var p=JSON.parse(ev.content);return p&&typeof p==="object"?p:{}}catch(e){return {}}}
 
 /* NIP-05: name@domain must point back to pub */
+/* fetch with a time limit: a host that hangs (seen 12-29: 131 s) must not block the form */
+function tfetch(url,opt,ms){opt=opt||{};ms=ms||8000;
+  if(typeof AbortController==="undefined")return fetch(url,opt);
+  var c=new AbortController(),t=setTimeout(function(){c.abort()},ms);opt.signal=c.signal;
+  return fetch(url,opt).catch(function(e){clearTimeout(t);throw e})}   /* timer stays on while the body is read; an abort after that is harmless */
 function nip05Check(addr,pub){
   var m=/^([a-z0-9._-]+)@([a-z0-9.-]+\.[a-z]{2,})$/i.exec((addr||"").trim());
   if(!m)return Promise.resolve({state:"bad",msg:"no valid NIP-05 address on the profile"});
-  return fetch("https://"+m[2]+"/.well-known/nostr.json?name="+encodeURIComponent(m[1].toLowerCase()),{cache:"no-store"})
+  return tfetch("https://"+m[2]+"/.well-known/nostr.json?name="+encodeURIComponent(m[1].toLowerCase()),{cache:"no-store"})
     .then(function(r){return r.json()}).then(function(j){
       var got=j&&j.names&&j.names[m[1].toLowerCase()];
       return got===pub?{state:"ok",msg:"NIP-05 "+addr+" verified"}:{state:"bad",msg:"NIP-05 "+addr+" does not point to this npub"}})
-    .catch(function(){return {state:"warn",msg:"NIP-05 "+addr+" could not be checked from the browser (the host blocks it); Satis will check it"}})}
+    .catch(function(){return {state:"warn",msg:"NIP-05 "+addr+" could not be reached right now (the server is down or blocks browsers). Satis will check it again later."}})}
 
 /* ---------- profile card ---------- */
 $("pnjump").href="https://njump.me/"+npubOf(PK);
@@ -317,8 +323,8 @@ var ADMIN=PK,
   LOOKUP=["wss://relay.primal.net","wss://purplepag.es","wss://nos.lol","wss://relay.btcforplebs.com","wss://nostr.ln.ruxit.tech"],
   INBOX_FALLBACK=["wss://relay.primal.net","wss://nos.lol","wss://relay.damus.io"],
   SITE_NPUB="npub18u64vztfk4pqt2zgynx4p7cny07kz55ytg9lgvzcxxgflk6zmj8qus4a9c",
-  /* Satis receipts key (satis@ruxit.tech, on ruxal): gets only {type,for,round,app}, answers with a NIP-17 receipt; never sees the application */
-  SATIS="77a70c47994411730c76188c226af6276b5cce3cc5a8c5303b120dd837647805",SATIS_INBOX=["wss://relay.primal.net","wss://nos.lol","wss://offchain.pub"];
+  /* Satis key (= the nsite key, satis@ruxit.tech; a copy on ruxal sends receipts): gets only {type,for,round,app}, answers with a NIP-17 receipt; never sees the application */
+  SATIS="3f35560969b54205a84824cd50fb1323fd6152845a0bf4305831909fdb42dc8e",SATIS_INBOX=["wss://relay.primal.net","wss://nos.lol","wss://offchain.pub"];
 function askReceipt(kind,rid,app,el){
   var rumor={kind:14,content:"Please send me a receipt for my Satis "+kind+" (round "+rid+").",created_at:NL.now(),
     tags:[["p",SATIS],["satis",JSON.stringify({type:"satis/notify",for:kind,round:rid,app:app})]]};
@@ -330,7 +336,7 @@ function askReceipt(kind,rid,app,el){
 /* where the page was opened: the FIPS mesh copy sets window.SATIS_VIA="mesh"; reported by the page itself (a statistic, not a proof) */
 var VIA=window.SATIS_VIA==="mesh"||/\.fips$/i.test(location.hostname)?"mesh":
   (location.hostname==="satis.ruxit.tech"||location.hostname.indexOf(SITE_NPUB+".")===0)?"nsite":"other";
-var signer=null,meNip05=false,afterLogin=function(){};
+var signer=null,meNip05=false,meNip05State="unchecked",afterLogin=function(){};
 
 function busy(b){["login","rlogin","bconnect"].forEach(function(i){if($(i))$(i).disabled=b})}
 function loggedIn(s){
@@ -342,7 +348,7 @@ function loggedIn(s){
     $("who").innerHTML=pic+'<div><div style="color:var(--ice)">'+nm+' <span class="note">· '+(s.kind==="remote"?"remote signer":"signer extension")+'</span></div><div class="note" id="nip05st">Checking NIP-05…</div></div>';
     if(meProfile.lud16&&!$("f_ln").value&&$("f").style.display!=="none"){$("f_ln").value=meProfile.lud16;lnCheck()}
     return nip05Check(meProfile.nip05,me)}).then(function(r){
-    meNip05=r.state==="ok";var el=$("nip05st");if(el){el.className="st "+r.state;el.textContent=r.msg}
+    meNip05=r.state==="ok";meNip05State=r.state==="ok"?"ok":r.state==="warn"?"unchecked":"bad";var el=$("nip05st");if(el){el.className="st "+r.state;el.textContent=r.msg}
     afterLogin()})}
 function loginFail(e){busy(false);$("loginst").textContent=e.message}
 $("login").addEventListener("click",function(){
@@ -366,7 +372,7 @@ function lnCheck(){
   var a=$("f_ln").value.trim(),m=/^([a-z0-9._+-]+)@([a-z0-9.-]+\.[a-z]{2,})$/i.exec(a);
   if(!m){setSt("lnst",{state:"bad",msg:"That doesn't look like a Lightning address (name@domain)."});return Promise.resolve(false)}
   setSt("lnst",{state:"",msg:"Asking "+m[2]+"…"});
-  return fetch("https://"+m[2]+"/.well-known/lnurlp/"+encodeURIComponent(m[1]),{cache:"no-store"}).then(function(r){return r.json()}).then(function(j){
+  return tfetch("https://"+m[2]+"/.well-known/lnurlp/"+encodeURIComponent(m[1]),{cache:"no-store"}).then(function(r){return r.json()}).then(function(j){
     if(!j||j.tag!=="payRequest"||!j.callback)throw new Error("no LNURL-pay answer");
     var amt=AMOUNT*1000,mn=+j.minSendable||0,mx=+j.maxSendable||0;
     if(amt<mn||amt>mx){setSt("lnst",{state:"bad",msg:"This address can't receive "+AMOUNT.toLocaleString("en")+" sats in one payment (it takes "+Math.ceil(mn/1000).toLocaleString("en")+" to "+Math.floor(mx/1000).toLocaleString("en")+" sats). Please use another address."});return false}
@@ -395,7 +401,7 @@ function proofCheck(){
   var url=v,gh=/^https:\/\/github\.com\/([\w.-]+)\/([\w.-]+?)(?:\.git)?\/?$/.exec(v);
   if(gh)url="https://api.github.com/repos/"+gh[1]+"/"+gh[2]+"/readme";
   setSt("pst",{state:"",msg:"Looking for your npub there…"});
-  return fetch(url,{cache:"no-store",headers:gh?{Accept:"application/vnd.github.raw"}:{}}).then(function(r){if(!r.ok)throw new Error("HTTP "+r.status);return r.text()}).then(function(t){
+  return tfetch(url,{cache:"no-store",headers:gh?{Accept:"application/vnd.github.raw"}:{}}).then(function(r){if(!r.ok)throw new Error("HTTP "+r.status);return r.text()}).then(function(t){
     var found=t.indexOf(npubOf(me))>=0||t.indexOf(me)>=0;
     setSt("pst",found?{state:"ok",msg:"✓ Found your npub there."}:{state:"bad",msg:"Your npub isn't on that page (yet). Add it, or choose another way."});return found})
   .catch(function(){setSt("pst",{state:"",msg:"Couldn't check it from the browser (that site doesn't allow it). That's fine: it gets checked by hand."});return null})}
@@ -427,7 +433,7 @@ $("f").addEventListener("submit",function(e){
       project:$("f_name").value.trim(),reference:{type:$("f_type").value,link:$("f_link").value.trim(),role:$("f_role").value.trim()},
       description:$("f_desc").value.trim(),why:$("f_why").value.trim(),
       proof:pt==="link"?{type:"link",where:$("f_plink").value.trim(),checked:c[1]}:pt==="other"?{type:"other",note:$("f_pother").value.trim()}:{type:"vouch"},
-      team:team.map(npubOf),lightning_address:$("f_ln").value.trim(),nip05:meProfile.nip05||null,nip05_ok:meNip05};
+      team:team.map(npubOf),lightning_address:$("f_ln").value.trim(),nip05:meProfile.nip05||null,nip05_ok:meNip05,nip05_state:meNip05State};
     var text="Satis application · "+r.name+"\n\nProject: "+app.project+"\nLink: "+app.reference.link+"\nRole: "+app.reference.role+
       "\n\n"+app.description+"\n\nWhy me: "+app.why+"\n\nProof: "+pt+(app.proof.where?" · "+app.proof.where:"")+(app.proof.note?" · "+app.proof.note:"")+
       "\nLightning: "+app.lightning_address+(team.length?"\nTeam: "+app.team.join(", "):"")+"\nSent "+app.submitted_satdate+" via "+VIA;
@@ -460,11 +466,12 @@ if(cf){
   afterLogin=function(){
     if(me===cf.a){$("cfout").innerHTML='<p class="st bad">That\'s the applicant\'s own npub. Please send the link to someone else.</p>';return}
     $("cfform").style.display="";
-    if(cf.k==="vouch"&&!meNip05)setSt("cfst",{state:"bad",msg:"Without a working NIP-05 on your profile your vouch can't count. You can still send it."})};
+    if(cf.k==="vouch"&&meNip05State==="unchecked")setSt("cfst",{state:"warn",msg:"Your NIP-05 server couldn't be reached right now. Satis will check it again later, so please send your vouch."});
+    else if(cf.k==="vouch"&&!meNip05)setSt("cfst",{state:"bad",msg:"Without a working NIP-05 on your profile your vouch can't count. You can still send it."})};
   $("cfsend").addEventListener("click",function(){
     $("cfsend").disabled=true;setSt("cfst",{state:"",msg:"Encrypting and sending…"});
     var now=Date.now(),msg={type:cf.k==="vouch"?"satis/vouch":"satis/team",v:1,round:cf.r,app:cf.i,applicant:cf.a,project:cf.p,
-      note:$("cf_note").value.trim(),via:VIA,sent_satdate:sdOf(now),sent_at:Math.floor(now/1000),nip05:meProfile.nip05||null,nip05_ok:meNip05};
+      note:$("cf_note").value.trim(),via:VIA,sent_satdate:sdOf(now),sent_at:Math.floor(now/1000),nip05:meProfile.nip05||null,nip05_ok:meNip05,nip05_state:meNip05State};
     var text=(cf.k==="vouch"?"Satis vouch · I vouch for ":"Satis team confirmation · I'm on the team of ")+npubOf(cf.a)+" ("+cf.p+", round "+cf.r+")"+(msg.note?"\n\n"+msg.note:"");
     NL.sendDM(signer,ADMIN,text,[["subject","Satis "+cf.k+" "+cf.r],["satis",JSON.stringify(msg)]],LOOKUP,INBOX_FALLBACK).then(function(res){
       $("cfform").style.display="none";$("cfout").innerHTML='<p class="lead" style="margin:12px 0 6px">✓ Thank you. Sent encrypted to Satis.</p><p class="note">Relays: '+relayLine(res.relays)+'</p><p class="note" id="cfrcpt"></p>';
