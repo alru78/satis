@@ -316,7 +316,17 @@ if($("applybox")){
 var ADMIN=PK,
   LOOKUP=["wss://relay.primal.net","wss://purplepag.es","wss://nos.lol","wss://relay.btcforplebs.com","wss://nostr.ln.ruxit.tech"],
   INBOX_FALLBACK=["wss://relay.primal.net","wss://nos.lol","wss://relay.damus.io"],
-  SITE_NPUB="npub18u64vztfk4pqt2zgynx4p7cny07kz55ytg9lgvzcxxgflk6zmj8qus4a9c";
+  SITE_NPUB="npub18u64vztfk4pqt2zgynx4p7cny07kz55ytg9lgvzcxxgflk6zmj8qus4a9c",
+  /* Satis receipts key (satis@ruxit.tech, on ruxal): gets only {type,for,round,app}, answers with a NIP-17 receipt; never sees the application */
+  SATIS="77a70c47994411730c76188c226af6276b5cce3cc5a8c5303b120dd837647805",SATIS_INBOX=["wss://relay.primal.net","wss://nos.lol","wss://offchain.pub"];
+function askReceipt(kind,rid,app,el){
+  var rumor={kind:14,content:"Please send me a receipt for my Satis "+kind+" (round "+rid+").",created_at:NL.now(),
+    tags:[["p",SATIS],["satis",JSON.stringify({type:"satis/notify",for:kind,round:rid,app:app})]]};
+  el.textContent="Asking Satis for a receipt… (your signer may ask once more)";
+  return NL.inboxRelays(SATIS,LOOKUP,SATIS_INBOX).then(function(rel){return NL.wrapFor(rumor,SATIS,signer).then(function(w){return NL.publish(rel,w)})})
+    .then(function(res){var ok=Object.keys(res).some(function(k){return res[k]==="ok"});
+      el.textContent=ok?"A receipt from Satis (satis@ruxit.tech) will arrive in your Nostr DMs within about 15 minutes.":"Your message was sent; only the automatic receipt could not be requested."})
+    .catch(function(){el.textContent="Your message was sent; only the automatic receipt could not be requested."})}
 /* where the page was opened: the FIPS mesh copy sets window.SATIS_VIA="mesh"; reported by the page itself (a statistic, not a proof) */
 var VIA=window.SATIS_VIA==="mesh"||/\.fips$/i.test(location.hostname)?"mesh":
   (location.hostname==="satis.ruxit.tech"||location.hostname.indexOf(SITE_NPUB+".")===0)?"nsite":"other";
@@ -427,8 +437,9 @@ $("f").addEventListener("submit",function(e){
       var h='<p class="lead" style="margin:0 0 6px">✓ Sent. Only Satis can read it; a copy is in your own Nostr DMs.</p><p class="note">Relays: '+relayLine(res.relays)+'</p>';
       if(pt==="vouch")h+='<p style="margin-top:14px">Send this link to one or two people who know your work:</p>'+shareBox(confirmLink("vouch",app));
       if(team.length)h+='<p style="margin-top:14px">Your team members confirm here, each with their own npub:</p>'+shareBox(confirmLink("team",app));
-      h+='<p class="note" style="margin-top:14px">The result comes as an encrypted Nostr message by '+sdOf(r.decide)+' ('+cal(r.decide)+').</p>';
-      $("out").innerHTML=h;$("out").style.display="block";wireCopy($("out"));$("out").scrollIntoView({behavior:"smooth",block:"nearest"})})})
+      h+='<p class="note" style="margin-top:14px">The result comes as an encrypted Nostr message by '+sdOf(r.decide)+' ('+cal(r.decide)+').</p><p class="note" id="rcpt"></p>';
+      $("out").innerHTML=h;$("out").style.display="block";wireCopy($("out"));$("out").scrollIntoView({behavior:"smooth",block:"nearest"});
+      return askReceipt("application",r.id,id,$("rcpt"))})})
   .catch(function(e){$("send").disabled=false;setSt("sendst",{state:"bad",msg:"Not sent: "+e.message})})});
 
 /* confirm page (#confirm=…): vouch for an applicant, or confirm team membership */
@@ -456,7 +467,8 @@ if(cf){
       note:$("cf_note").value.trim(),via:VIA,sent_satdate:sdOf(now),sent_at:Math.floor(now/1000),nip05:meProfile.nip05||null,nip05_ok:meNip05};
     var text=(cf.k==="vouch"?"Satis vouch · I vouch for ":"Satis team confirmation · I'm on the team of ")+npubOf(cf.a)+" ("+cf.p+", round "+cf.r+")"+(msg.note?"\n\n"+msg.note:"");
     NL.sendDM(signer,ADMIN,text,[["subject","Satis "+cf.k+" "+cf.r],["satis",JSON.stringify(msg)]],LOOKUP,INBOX_FALLBACK).then(function(res){
-      $("cfform").style.display="none";$("cfout").innerHTML='<p class="lead" style="margin:12px 0 6px">✓ Thank you. Sent encrypted to Satis.</p><p class="note">Relays: '+relayLine(res.relays)+'</p>'})
+      $("cfform").style.display="none";$("cfout").innerHTML='<p class="lead" style="margin:12px 0 6px">✓ Thank you. Sent encrypted to Satis.</p><p class="note">Relays: '+relayLine(res.relays)+'</p><p class="note" id="cfrcpt"></p>';
+      return askReceipt(cf.k,cf.r,cf.i,$("cfrcpt"))})
     .catch(function(e){$("cfsend").disabled=false;setSt("cfst",{state:"bad",msg:"Not sent: "+e.message})})})}
 }
 /* ---------- constellation (satis.wasm computes stars, links and zaps; this only draws) ---------- */
