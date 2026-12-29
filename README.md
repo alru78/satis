@@ -28,3 +28,8 @@ are with Nostr signers only (NIP-07 / NIP-46); the page never sees a private key
 working NIP-05; teams link their members through signed confirmations; a reference project
 (code, community or helping people) is required. The selected project is paid over Lightning and
 published here; everyone gets an encrypted Nostr message with the result.
+
+## Maintainer
+
+A Rux on Nostr: `alru@ruxit.tech` (NIP-05) ·
+[npub1sdu5mlj362e8vqvf079hxk477zhurhgf290e0f07yqevrervvcmqkwq2gl](https://njump.me/npub1sdu5mlj362e8vqvf079hxk477zhurhgf290e0f07yqevrervvcmqkwq2gl)
