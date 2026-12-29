@@ -1,0 +1,379 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Satis · 200,000 sats a month for people who build and help</title>
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="icon" href="/favicon-32.png" sizes="32x32" type="image/png">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<meta name="theme-color" content="#000105">
+<meta name="description" content="Satis: every month one project gets 200,000 sats over Lightning. Nostr, open source, or people who help others in need. Apply with your npub.">
+<style>
+:root{--bg:#000105;--glass:rgba(8,22,38,.55);--edge:rgba(110,210,255,.28);--cyan:#5fd6ff;--ice:#e4f6ff;--text:#b9d3e6;--dim:#6f8ca3;--orange:#ff9b45;--gold:#ffc86b;--red:#ff5a63;--green:#6fe3a5;
+--sans:"Avenir Next","Helvetica Neue","Segoe UI",Roboto,Arial,sans-serif;--mono:ui-monospace,"SF Mono",Menlo,Consolas,monospace}
+*{box-sizing:border-box}
+html{background:var(--bg)}
+body{margin:0;min-height:100vh;color:var(--text);font:300 16px/1.65 var(--sans);
+background:radial-gradient(ellipse at 50% -10%,rgba(30,90,150,.22),transparent 60%),radial-gradient(ellipse at 100% 100%,rgba(255,170,80,.06),transparent 50%),var(--bg)}
+#sky{position:fixed;inset:0;width:100vw;height:100vh;z-index:0;pointer-events:none;display:block}
+.wrap{position:relative;z-index:1;max-width:1000px;margin:0 auto;padding:26px 18px 48px}
+a{color:var(--cyan);text-decoration-color:rgba(95,214,255,.4);text-underline-offset:3px}a:hover{color:var(--ice)}
+.glass{position:relative;background:var(--glass);-webkit-backdrop-filter:blur(2px);backdrop-filter:blur(2px);border:1px solid var(--edge);border-radius:14px;padding:22px 26px;margin:0 0 18px;box-shadow:0 0 0 1px rgba(0,0,0,.4),0 18px 40px rgba(0,0,0,.45),inset 0 1px 0 rgba(255,255,255,.05)}
+.glass::before,.glass::after{content:"";position:absolute;width:22px;height:22px;border:2px solid var(--cyan);opacity:.85}
+.glass::before{left:-1px;top:-1px;border-right:0;border-bottom:0;border-top-left-radius:14px}
+.glass::after{right:-1px;bottom:-1px;border-left:0;border-top:0;border-bottom-right-radius:14px}
+.top{display:flex;justify-content:space-between;align-items:center;gap:12px;margin:0 0 18px;font:500 11px/1 var(--sans);letter-spacing:.32em;text-transform:uppercase;color:var(--dim)}
+.top b{color:var(--orange);font-weight:500}.top i{flex:1;height:1px;background:linear-gradient(90deg,var(--edge),transparent)}
+.top a{color:var(--dim);text-decoration:none}.top a:hover{color:var(--ice)}
+.hero{display:grid;grid-template-columns:1fr 240px;gap:20px 34px;align-items:center}
+h1{margin:0;font:200 clamp(44px,8vw,86px)/1 var(--sans);letter-spacing:.3em;text-transform:uppercase;color:var(--ice);text-shadow:0 0 28px rgba(95,214,255,.35)}
+.motto{margin:10px 0 0;font:italic 300 19px/1.4 var(--sans);color:var(--gold);letter-spacing:.04em}
+.lead{margin:14px 0 0;font:300 19px/1.5 var(--sans);color:var(--ice)}
+.lead strong{color:var(--gold);font-weight:500}
+.round{margin-top:16px;font:400 11px/1.7 var(--sans);letter-spacing:.24em;text-transform:uppercase;color:var(--dim)}
+.round .on{display:inline-block;width:7px;height:7px;border-radius:50%;background:var(--green);box-shadow:0 0 10px var(--green);margin-right:8px;vertical-align:1px}
+.round b{color:var(--ice);font-weight:400}
+.clock{display:block;text-align:center;text-decoration:none;border:1px solid var(--edge);border-radius:14px;padding:18px 10px;background:rgba(4,14,26,.55)}
+.clock small{display:block;font:500 10px/1 var(--sans);letter-spacing:.36em;text-transform:uppercase;color:var(--dim)}
+.clock .sd{display:block;margin:10px 0 8px;font:200 44px/1 var(--sans);color:var(--ice);font-variant-numeric:tabular-nums;text-shadow:0 0 20px rgba(95,214,255,.45)}
+.clock .sd span{color:var(--orange)}
+.clock em{display:block;font:normal 400 11px/1.4 var(--sans);color:var(--dim);letter-spacing:.08em}
+.clock:hover{border-color:var(--cyan)}.clock:hover em{color:var(--cyan)}
+h2{margin:0 0 12px;font:400 13px/1.3 var(--sans);letter-spacing:.32em;text-transform:uppercase;color:var(--cyan)}
+h2 b{color:var(--orange);font-weight:500;margin-right:14px}
+p{margin:0 0 12px}
+.prof{display:flex;gap:18px;align-items:center}
+.prof img{width:76px;height:76px;border-radius:50%;object-fit:cover;border:1px solid var(--edge);background:#08131f;flex:none}
+.prof .nm{font:400 22px/1.2 var(--sans);color:var(--ice)}
+.prof .id{font:400 13px/1.6 var(--mono);color:var(--dim);word-break:break-all}
+.prof .ab{margin-top:6px;font-size:15px;white-space:pre-line}
+.prof .ok{color:var(--green)}
+.links{margin-top:10px;font-size:14px}.links a{margin-right:14px}
+.why p{font-size:17px;line-height:1.7}
+ol.steps{margin:0;padding:0;list-style:none;counter-reset:s;display:grid;grid-template-columns:repeat(4,1fr);gap:14px}
+ol.steps li{counter-increment:s;border:1px solid rgba(110,210,255,.16);border-radius:10px;padding:14px;font-size:14.5px;line-height:1.55}
+ol.steps li::before{content:"0" counter(s);display:block;font:500 12px/1 var(--sans);letter-spacing:.2em;color:var(--orange);margin-bottom:8px}
+ol.steps li b{display:block;color:var(--ice);font-weight:500;margin-bottom:4px}
+ul.rules{margin:16px 0 0;padding-left:18px;font-size:15px}ul.rules li{margin:3px 0}
+form{display:grid;grid-template-columns:1fr 1fr;gap:14px 18px}
+label{display:block;font:500 11px/1.4 var(--sans);letter-spacing:.2em;text-transform:uppercase;color:var(--dim)}
+label .opt{letter-spacing:.06em;text-transform:none;font-weight:300}
+input,select,textarea{width:100%;margin-top:6px;padding:10px 12px;border-radius:8px;border:1px solid rgba(110,210,255,.25);background:rgba(2,10,20,.75);color:var(--ice);font:300 15px/1.5 var(--sans)}
+textarea{min-height:96px;resize:vertical}
+input:focus,select:focus,textarea:focus{outline:none;border-color:var(--cyan);box-shadow:0 0 0 3px rgba(95,214,255,.12)}
+.full{grid-column:1/-1}
+.row{display:flex;gap:10px;align-items:flex-end}.row>div{flex:1}
+button{cursor:pointer;padding:10px 18px;border-radius:8px;border:1px solid var(--cyan);background:rgba(95,214,255,.12);color:var(--ice);font:500 12px/1.2 var(--sans);letter-spacing:.2em;text-transform:uppercase}
+button:hover{background:rgba(95,214,255,.22)}button:disabled{opacity:.45;cursor:default}
+button.gold{border-color:var(--gold);background:rgba(255,200,107,.12)}button.gold:hover{background:rgba(255,200,107,.22)}
+.note{font-size:13.5px;color:var(--dim);margin-top:6px}
+.st{font-size:14px;margin-top:6px;min-height:1.4em}.st.ok{color:var(--green)}.st.bad{color:var(--red)}.st.warn{color:var(--gold)}
+.who{display:flex;gap:12px;align-items:center;margin-bottom:14px;font-size:15px}
+.who img{width:40px;height:40px;border-radius:50%;object-fit:cover;border:1px solid var(--edge)}
+pre{white-space:pre-wrap;word-break:break-word;font:12.5px/1.5 var(--mono);background:rgba(0,0,0,.45);border:1px solid rgba(110,210,255,.18);border-radius:8px;padding:12px;color:var(--text);max-height:340px;overflow:auto}
+.preview{border:1px dashed var(--gold);color:var(--gold);border-radius:8px;padding:8px 12px;font-size:13.5px;margin-bottom:16px}
+table.aw{width:100%;border-collapse:collapse;font-size:15px}table.aw td,table.aw th{text-align:left;padding:8px 10px;border-bottom:1px solid rgba(110,210,255,.14)}
+table.aw th{font:500 11px/1 var(--sans);letter-spacing:.2em;text-transform:uppercase;color:var(--dim)}
+.empty{color:var(--dim);font-size:15px}
+footer{margin-top:26px;font-size:13px;color:var(--dim);text-align:center;line-height:1.8}
+footer .eng{color:var(--orange)}
+@media (max-width:780px){.hero{grid-template-columns:1fr}ol.steps{grid-template-columns:1fr 1fr}form{grid-template-columns:1fr}}
+@media (max-width:480px){ol.steps{grid-template-columns:1fr}.glass{padding:18px}}
+</style>
+</head>
+<body>
+<canvas id="sky"></canvas>
+<div class="wrap">
+  <div class="top"><span><b>Satis</b> · ruxit.tech</span><i></i><a id="topsd" href="https://ruxit.tech/satdate" target="_blank" rel="noopener" title="Satdate: days since the genesis block @ .beats">Satdate <span id="topsdv">····@···</span></a></div>
+
+  <!--PREVIEW--><div class="preview">Local preview: nothing is sent, signed or paid from this page.</div><!--/PREVIEW-->
+
+  <section class="glass hero">
+    <div>
+      <h1>Satis</h1>
+      <p class="motto">sat cito, si sat bene.</p>
+      <p class="lead">Every month, <strong>200,000 sats</strong> for people who build and help.</p>
+      <div class="round" id="round"><span class="on"></span>Round · loading</div>
+    </div>
+    <a class="clock" href="https://ruxit.tech/satdate" target="_blank" rel="noopener">
+      <small>Satdate now</small>
+      <span class="sd" id="sdnow">····<span>@···</span></span>
+      <em id="sdcal">days since genesis @ .beats ↗</em>
+    </a>
+  </section>
+
+  <section class="glass">
+    <h2><b>01</b>Who gives</h2>
+    <div class="prof">
+      <img id="pfp" alt="" src="data:image/gif;base64,R0lGODlhAQABAAAAACw=">
+      <div>
+        <div class="nm" id="pname">Loading profile from Nostr…</div>
+        <div class="id"><span id="pnip">alru@ruxit.tech</span> <span id="pver"></span></div>
+        <div class="ab" id="pabout"></div>
+        <div class="links"><a href="https://ruxit.tech/" target="_blank" rel="noopener">ruxit.tech</a><a href="https://ruxit.tech/satdate" target="_blank" rel="noopener">Satdate</a><a href="https://ruxit.tech/ledger.json" target="_blank" rel="noopener">Support ledger</a><a id="pnjump" href="#" target="_blank" rel="noopener">Nostr profile</a></div>
+      </div>
+    </div>
+  </section>
+
+  <section class="glass why">
+    <h2><b>02</b>Why I do this</h2>
+    <p>Everything I run at home stands on other people's free work: my Start9 servers, my Lightning node, the relays, Blossom servers and nsite I host, the FIPS mesh I'm testing. Most of it was built by small teams and single developers, often in their free time.</p>
+    <p>I give back where I can, with bug reports, packages and pull requests. But code reviews don't pay for servers, and a lot of good work stops when the hosting bill comes.</p>
+    <p>So every month I support one project with 200,000 sats, paid over Lightning. It can be a Nostr project, other open-source work that needs hosting or development time, or people who help others in need. No strings attached: tell me what you're working on, show me where it lives, and why it matters.</p>
+  </section>
+
+  <section class="glass">
+    <h2><b>03</b>How it works</h2>
+    <ol class="steps">
+      <li><b>Log in with Nostr</b>Use a signer extension or a remote signer. Your private key never touches this page.</li>
+      <li><b>Apply</b>Your project, a reference link, your role, and why it should be you. Encrypted, only Satis can read it.</li>
+      <li><b>Selection</b>At the end of each round one application is picked. Everyone gets an encrypted Nostr message with the result.</li>
+      <li><b>Zap</b>200,000 sats go to your Lightning address, and the award is published here.</li>
+    </ol>
+    <ul class="rules">
+      <li>You need a working NIP-05 address on your Nostr profile.</li>
+      <li>One application per npub per round, as a lead or as a team member.</li>
+      <li>Teams: the lead applies and shares a join link; every member confirms with their own npub. One Lightning address gets the sats for the whole team.</li>
+      <li>If you're selected, your name, project and the amount are published. Applications that aren't selected stay private.</li>
+    </ul>
+  </section>
+
+  <section class="glass" id="apply">
+    <h2><b>04</b>Apply</h2>
+    <!--APPLY-->
+    <div class="who" id="who"><button type="button" id="login">Log in with Nostr</button><span class="note" id="loginst">Signer extension (NIP-07). Remote signers (NIP-46) come with the live version.</span></div>
+    <form id="f" autocomplete="off">
+      <div><label>Project name<input id="f_name" required maxlength="120"></label></div>
+      <div><label>Reference type<select id="f_type"><option value="code">Code project</option><option value="community">Community project</option><option value="help">Helping people in need</option></select></label></div>
+      <div class="full"><label>Reference link <span class="opt">(GitHub, Codeberg, your own Gitea, gitworkshop.dev, a website, a Nostr post …)</span><input id="f_link" type="url" required placeholder="https://"></label></div>
+      <div class="full"><label>Your role <span class="opt">(e.g. maintainer, contributor since 2025, volunteer)</span><input id="f_role" required maxlength="200"></label></div>
+      <div class="full"><label>What you're working on<textarea id="f_desc" required maxlength="3000"></textarea></label></div>
+      <div class="full"><label>Why should it be you?<textarea id="f_why" required maxlength="2000"></textarea></label></div>
+      <div class="full"><label>Team members <span class="opt">(optional, one npub per line; they confirm through a join link)</span><textarea id="f_team" style="min-height:64px" placeholder="npub1…"></textarea></label><div class="st" id="teamst"></div></div>
+      <div class="full row"><div><label>Lightning address for the sats <span class="opt">(from your profile if it has one)</span><input id="f_ln" required placeholder="name@wallet.example"></label></div><button type="button" id="lncheck">Check</button></div>
+      <div class="full"><div class="st" id="lnst"></div></div>
+      <div class="full"><button class="gold" type="submit" id="send">Preview my application</button></div>
+    </form>
+    <div id="out" style="display:none;margin-top:16px">
+      <p class="note">In the live version this is encrypted to Satis (NIP-17) and sent to the relays. In this preview it stays here.</p>
+      <pre id="outj"></pre>
+    </div>
+    <!--/APPLY-->
+  </section>
+
+  <section class="glass">
+    <h2><b>05</b>Awards</h2>
+    <table class="aw"><thead><tr><th>Round</th><th>Satdate</th><th>Project</th><th>Sats</th></tr></thead><tbody id="awards"></tbody></table>
+    <p class="empty" id="noaw">No awards yet. The first one goes out at the end of round <span id="firstr"></span>.</p>
+  </section>
+
+  <footer>
+    Satis · <a href="https://ruxit.tech/">ruxit.tech</a> · times in <a href="https://ruxit.tech/satdate" target="_blank" rel="noopener">Satdate</a><br>
+    <span class="eng">Warp core online:</span> the Satdate clock and the constellation run as WebAssembly, compiled from C with <a href="https://rysana.com/ftlc" target="_blank" rel="noopener noreferrer">FTLC</a>, the Faster Than Light Compiler.
+  </footer>
+</div>
+<i id="wm" data-w="__WASM_B64__" hidden></i>
+<script>
+(function(){
+"use strict";
+var PK="83794dfe51d2b27601897f8b735abef0afc1dd09515f97a5fe2032c1e46c6636";
+var RELAYS=["wss://nostr.ln.ruxit.tech","wss://relay.primal.net","wss://relay.btcforplebs.com","wss://nos.lol","wss://relay.damus.io"];
+var AMOUNT=200000,SOON=__SOON__;
+var $=function(i){return document.getElementById(i)};
+var X=null;
+
+/* ---------- Satdate (computed in satis.wasm; JS fallback until it loads) ---------- */
+function sdOf(ms){
+  if(X)return X.sd_day(ms)+"@"+String(X.sd_beat(ms)).padStart(3,"0");
+  var t=ms+3600000;return (Math.floor(t/86400000)-14247)+"@"+String(Math.floor((t%86400000)/86400)).padStart(3,"0")}
+function sdHTML(ms){var s=sdOf(ms).split("@");return s[0]+'<span>@'+s[1]+'</span>'}
+var MON=["January","February","March","April","May","June","July","August","September","October","November","December"];
+/* rounds: applications until the 20th (23:59 CET), selection by the end of the month */
+function round(now){
+  var d=new Date(now),y=d.getUTCFullYear(),m=d.getUTCMonth();
+  var close=Date.UTC(y,m,20,22,59,59);
+  if(now>close){m++;if(m>11){m=0;y++}close=Date.UTC(y,m,20,22,59,59)}
+  var decide=Date.UTC(y,m+1,0,22,59,59);
+  return {name:MON[m]+" "+y,close:close,decide:decide}}
+function cal(ms){var d=new Date(ms);return d.toLocaleDateString("en-GB",{day:"numeric",month:"short",year:"numeric"})}
+function tick(){
+  var now=Date.now(),r=round(now);
+  $("sdnow").innerHTML=sdHTML(now);$("topsdv").textContent=sdOf(now);
+  $("sdcal").textContent=new Date(now).toLocaleString("en-GB",{weekday:"short",day:"numeric",month:"short",hour:"2-digit",minute:"2-digit"})+" · what is Satdate? ↗";
+  $("round").innerHTML=SOON?'<span class="on" style="background:var(--gold);box-shadow:0 0 10px var(--gold)"></span>Applications open soon':
+    '<span class="on"></span>Round <b>'+r.name+'</b> is open · applications until <b>'+sdOf(r.close)+'</b> ('+cal(r.close)+') · selection by <b>'+sdOf(r.decide)+'</b> ('+cal(r.decide)+')';
+  if(SOON)$("noaw").textContent="No awards yet.";else $("firstr").textContent=r.name+" ("+sdOf(r.decide)+")"}
+tick();setInterval(tick,1000);
+
+/* ---------- small Nostr helpers ---------- */
+function esc(s){return String(s).replace(/[&<>"']/g,function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]})}
+var CH="qpzry9x8gf2tvdw0s3jn54khce6mua7l";
+function polymod(v){var g=[0x3b6a57b2,0x26508e6d,0x1ea119fa,0x3d4233dd,0x2a1462b3],c=1;for(var i=0;i<v.length;i++){var b=c>>25;c=((c&0x1ffffff)<<5)^v[i];for(var j=0;j<5;j++)if((b>>j)&1)c^=g[j]}return c}
+function hrpx(h){var r=[];for(var i=0;i<h.length;i++)r.push(h.charCodeAt(i)>>5);r.push(0);for(i=0;i<h.length;i++)r.push(h.charCodeAt(i)&31);return r}
+function npubOf(hex){var bytes=hex.match(/../g).map(function(h){return parseInt(h,16)}),d=[],acc=0,bits=0;
+  bytes.forEach(function(b){acc=(acc<<8)|b;bits+=8;while(bits>=5){bits-=5;d.push((acc>>bits)&31)}});if(bits)d.push((acc<<(5-bits))&31);
+  var pm=polymod(hrpx("npub").concat(d,[0,0,0,0,0,0]))^1,cs=[];for(var i=0;i<6;i++)cs.push((pm>>(5*(5-i)))&31);
+  return "npub1"+d.concat(cs).map(function(x){return CH[x]}).join("")}
+function hexOfNpub(s){s=s.trim().toLowerCase();if(!/^npub1[qpzry9x8gf2tvdw0s3jn54khce6mua7l]{58}$/.test(s))return null;
+  var d=s.slice(5).split("").map(function(c){return CH.indexOf(c)});if(polymod(hrpx("npub").concat(d))!==1)return null;
+  d=d.slice(0,-6);var acc=0,bits=0,out=[];d.forEach(function(v){acc=(acc<<5)|v;bits+=5;if(bits>=8){bits-=8;out.push((acc>>bits)&255)}});
+  return out.length===32?out.map(function(b){return (b<16?"0":"")+b.toString(16)}).join(""):null}
+
+/* NIP-01 event check: id = sha256 of the serialized event, BIP-340 signature by the expected key */
+var SP=0xfffffffffffffffffffffffffffffffffffffffffffffffffffffffefffffc2fn,SN=0xfffffffffffffffffffffffffffffffebaaedce6af48a03bbfd25e8cd0364141n;
+var G=[0x79be667ef9dcbbac55a06295ce870b07029bfcdb2dce28d959f2815b16f81798n,0x483ada7726a3c4655da4fbfc0e1108a8fd17b448a68554199c47d08ffb10d4b8n,1n];
+function md(a,m){var r=a%m;return r<0n?r+m:r}
+function pw(b,e,m){var r=1n;b=md(b,m);while(e>0n){if(e&1n)r=r*b%m;b=b*b%m;e>>=1n}return r}
+function dbl(P){var X1=P[0],Y=P[1],Z=P[2];if(Z===0n||Y===0n)return [0n,1n,0n];
+  var A=X1*X1%SP,B=Y*Y%SP,C=B*B%SP,D=md(2n*(md((X1+B)*(X1+B)-A-C,SP)),SP),E=3n*A%SP,F=E*E%SP,X3=md(F-2n*D,SP);
+  return [X3,md(E*md(D-X3,SP)-8n*C,SP),2n*Y*Z%SP]}
+function add(P,Q){if(P[2]===0n)return Q;if(Q[2]===0n)return P;
+  var Z1Z1=P[2]*P[2]%SP,Z2Z2=Q[2]*Q[2]%SP,U1=P[0]*Z2Z2%SP,U2=Q[0]*Z1Z1%SP,S1=P[1]*Q[2]%SP*Z2Z2%SP,S2=Q[1]*P[2]%SP*Z1Z1%SP;
+  var H=md(U2-U1,SP),r=md(2n*(S2-S1),SP);if(H===0n)return r===0n?dbl(P):[0n,1n,0n];
+  var I=4n*H*H%SP,J=H*I%SP,V=U1*I%SP,X3=md(r*r-J-2n*V,SP);
+  return [X3,md(r*md(V-X3,SP)-2n*S1*J,SP),md((P[2]+Q[2])*(P[2]+Q[2])-Z1Z1-Z2Z2,SP)*H%SP]}
+function mul(k,P){var R=[0n,1n,0n];for(var i=255;i>=0;i--){R=dbl(R);if((k>>BigInt(i))&1n)R=add(R,P)}return R}
+function liftX(x){if(x>=SP)return null;var c=md(x*x%SP*x+7n,SP),y=pw(c,(SP+1n)/4n,SP);if(y*y%SP!==c)return null;return [x,y%2n===0n?y:SP-y,1n]}
+function big(h){return BigInt("0x"+h)}
+function bytes(h){var a=new Uint8Array(h.length/2);for(var i=0;i<a.length;i++)a[i]=parseInt(h.substr(2*i,2),16);return a}
+function hexOf(buf){return Array.from(new Uint8Array(buf)).map(function(b){return (b<16?"0":"")+b.toString(16)}).join("")}
+function sha(b){return crypto.subtle.digest("SHA-256",b)}
+var TAG=sha(new TextEncoder().encode("BIP0340/challenge"));
+function schnorrOK(sig,msg,pub){
+  return TAG.then(function(t){var th=new Uint8Array(t),b=new Uint8Array(160);
+    b.set(th,0);b.set(th,32);b.set(bytes(sig.slice(0,64)),64);b.set(bytes(pub),96);b.set(bytes(msg),128);return sha(b)
+  }).then(function(h){
+    var r=big(sig.slice(0,64)),s=big(sig.slice(64)),P=liftX(big(pub));if(!P||r>=SP||s>=SN)return false;
+    var R=add(mul(s,G),mul(md(SN-md(big(hexOf(h)),SN),SN),P));if(R[2]===0n)return false;
+    var zi=pw(R[2],SP-2n,SP),x=R[0]*zi%SP*zi%SP,y=R[1]*pw(zi,3n,SP)%SP;return y%2n===0n&&x===r})}
+var H64=/^[0-9a-f]{64}$/,H128=/^[0-9a-f]{128}$/;
+function verifyEvent(e,pub){
+  if(!e||typeof e!=="object"||e.pubkey!==pub||typeof e.id!=="string"||!H64.test(e.id)||typeof e.sig!=="string"||!H128.test(e.sig)||
+     typeof e.content!=="string"||!Number.isInteger(e.kind)||!Number.isInteger(e.created_at)||e.created_at>Date.now()/1000+600||
+     !Array.isArray(e.tags))return Promise.resolve(false);
+  return sha(new TextEncoder().encode(JSON.stringify([0,e.pubkey,e.created_at,e.kind,e.tags,e.content]))).then(function(h){
+    if(hexOf(h)!==e.id)return false;return schnorrOK(e.sig,e.id,pub)}).catch(function(){return false})}
+
+/* newest verified kind-0 profile of pub from the relays (first answer after 2.5 s or when all relays are done) */
+function fetchProfile(pub){
+  return new Promise(function(done){
+    var best=null,left=RELAYS.length,fin=false,checks=[];
+    function finish(){if(fin)return;fin=true;Promise.all(checks).then(function(){done(best)})}
+    setTimeout(finish,3500);
+    RELAYS.forEach(function(u){
+      var ws;try{ws=new WebSocket(u)}catch(e){if(--left===0)finish();return}
+      var sub="p"+Math.random().toString(36).slice(2,8),closed=false;
+      function end(){if(closed)return;closed=true;try{ws.close()}catch(e){}if(--left===0)finish()}
+      ws.onopen=function(){ws.send(JSON.stringify(["REQ",sub,{kinds:[0],authors:[pub],limit:1}]))};
+      ws.onmessage=function(m){var d;try{d=JSON.parse(m.data)}catch(e){return}
+        if(d[0]==="EVENT"&&d[1]===sub){var ev=d[2];checks.push(verifyEvent(ev,pub).then(function(ok){
+          if(ok&&(!best||ev.created_at>best.created_at)){best=ev;setTimeout(finish,700)}}))}
+        else if(d[0]==="EOSE"&&d[1]===sub)end()};
+      ws.onerror=end;ws.onclose=end;setTimeout(end,3000)})})}
+function parseProfile(ev){try{var p=JSON.parse(ev.content);return p&&typeof p==="object"?p:{}}catch(e){return {}}}
+
+/* NIP-05: name@domain must point back to pub */
+function nip05Check(addr,pub){
+  var m=/^([a-z0-9._-]+)@([a-z0-9.-]+\.[a-z]{2,})$/i.exec((addr||"").trim());
+  if(!m)return Promise.resolve({state:"bad",msg:"no valid NIP-05 address on the profile"});
+  return fetch("https://"+m[2]+"/.well-known/nostr.json?name="+encodeURIComponent(m[1].toLowerCase()),{cache:"no-store"})
+    .then(function(r){return r.json()}).then(function(j){
+      var got=j&&j.names&&j.names[m[1].toLowerCase()];
+      return got===pub?{state:"ok",msg:"NIP-05 "+addr+" verified"}:{state:"bad",msg:"NIP-05 "+addr+" does not point to this npub"}})
+    .catch(function(){return {state:"warn",msg:"NIP-05 "+addr+" could not be checked from the browser (the host blocks it); Satis will check it"}})}
+
+/* ---------- profile card ---------- */
+$("pnjump").href="https://njump.me/"+npubOf(PK);
+fetchProfile(PK).then(function(ev){
+  if(!ev){$("pname").textContent="A Rux";$("pver").textContent="(profile not reachable right now)";return}
+  var p=parseProfile(ev);
+  $("pname").textContent=p.display_name||p.name||"A Rux";
+  if(p.picture&&/^https:\/\//.test(p.picture))$("pfp").src=p.picture;
+  if(p.nip05)$("pnip").textContent=p.nip05;
+  $("pabout").textContent=(p.about||"").replace(/\n{3,}/g,"\n\n").slice(0,400);
+  $("pver").innerHTML='<span class="ok">✓ signature checked</span>';
+});
+
+/* ---------- apply ---------- */
+var me=null,meProfile={};
+function setSt(id,s){var el=$(id);el.className="st "+(s.state||"");el.textContent=s.msg||""}
+if($("f")){
+$("login").addEventListener("click",function(){
+  if(!window.nostr||typeof window.nostr.getPublicKey!=="function"){
+    $("loginst").textContent="No signer extension found. Install one (e.g. Alby or nos2x), or wait for the live version with remote signers.";return}
+  $("login").disabled=true;$("loginst").textContent="Asking your signer for your public key (nothing gets signed)…";
+  Promise.resolve(window.nostr.getPublicKey()).then(function(pub){
+    if(!H64.test(pub||""))throw new Error("signer returned no key");
+    me=pub;$("loginst").textContent="Loading your profile…";
+    return fetchProfile(pub)}).then(function(ev){
+    meProfile=ev?parseProfile(ev):{};
+    var nm=esc(meProfile.display_name||meProfile.name||npubOf(me).slice(0,16)+"…");
+    var pic=meProfile.picture&&/^https:\/\//.test(meProfile.picture)?'<img alt="" src="'+esc(meProfile.picture)+'">':"";
+    $("who").innerHTML=pic+'<div><div style="color:var(--ice)">'+nm+'</div><div class="note" id="nip05st">Checking NIP-05…</div></div>';
+    if(meProfile.lud16&&!$("f_ln").value){$("f_ln").value=meProfile.lud16;lnCheck()}
+    return nip05Check(meProfile.nip05,me)}).then(function(r){
+    var el=$("nip05st");if(el){el.className="st "+r.state;el.textContent=r.msg}})
+  .catch(function(e){$("login").disabled=false;$("loginst").textContent="Login failed: "+e.message})});
+
+function lnCheck(){
+  var a=$("f_ln").value.trim(),m=/^([a-z0-9._+-]+)@([a-z0-9.-]+\.[a-z]{2,})$/i.exec(a);
+  if(!m){setSt("lnst",{state:"bad",msg:"That doesn't look like a Lightning address (name@domain)."});return Promise.resolve(false)}
+  setSt("lnst",{state:"",msg:"Asking "+m[2]+"…"});
+  return fetch("https://"+m[2]+"/.well-known/lnurlp/"+encodeURIComponent(m[1]),{cache:"no-store"}).then(function(r){return r.json()}).then(function(j){
+    if(!j||j.tag!=="payRequest"||!j.callback)throw new Error("no LNURL-pay answer");
+    var amt=AMOUNT*1000,mn=+j.minSendable||0,mx=+j.maxSendable||0;
+    if(amt<mn||amt>mx){setSt("lnst",{state:"bad",msg:"This address can't receive "+AMOUNT.toLocaleString("en")+" sats in one payment (it takes "+Math.ceil(mn/1000).toLocaleString("en")+" to "+Math.floor(mx/1000).toLocaleString("en")+" sats). Please use another address."});return false}
+    setSt("lnst",{state:"ok",msg:"✓ "+a+" accepts "+AMOUNT.toLocaleString("en")+" sats"+(j.allowsNostr?" and Nostr zaps":"")+". Before paying, Satis also checks that the wallet has room to receive."});return true})
+  .catch(function(){setSt("lnst",{state:"bad",msg:"Couldn't reach "+m[2]+" for this address. Check the spelling, or use another address."});return false})}
+$("lncheck").addEventListener("click",lnCheck);
+
+function teamCheck(){
+  var lines=$("f_team").value.split(/\s+/).filter(Boolean),bad=[],ok=[];
+  lines.forEach(function(l){var h=hexOfNpub(l);if(h&&h!==me&&ok.indexOf(h)<0)ok.push(h);else if(!h)bad.push(l)});
+  if(bad.length)setSt("teamst",{state:"bad",msg:"Not a valid npub: "+bad.map(function(b){return b.slice(0,14)+"…"}).join(", ")});
+  else setSt("teamst",{state:ok.length?"ok":"",msg:ok.length?ok.length+" team member(s); they'll get a join link to confirm.":""});
+  return bad.length?null:ok}
+$("f_team").addEventListener("change",teamCheck);
+
+$("f").addEventListener("submit",function(e){
+  e.preventDefault();var team=teamCheck();if(team===null)return;
+  lnCheck().then(function(lnOk){
+    if(!lnOk)return;
+    var now=Date.now(),r=round(now);
+    var app={type:"satis-application",v:1,round:r.name,submitted_satdate:sdOf(now),submitted_at:Math.floor(now/1000),
+      applicant:me?npubOf(me):"(your npub after login)",
+      project:$("f_name").value.trim(),reference:{type:$("f_type").value,link:$("f_link").value.trim(),role:$("f_role").value.trim()},
+      description:$("f_desc").value.trim(),why:$("f_why").value.trim(),team:team.map(npubOf),lightning_address:$("f_ln").value.trim()};
+    $("outj").textContent=JSON.stringify(app,null,2);$("out").style.display="block";$("out").scrollIntoView({behavior:"smooth",block:"nearest"})})});
+
+}
+/* ---------- constellation (satis.wasm computes stars, links and zaps; this only draws) ---------- */
+try{
+  var bin=atob($("wm").dataset.w),u8=new Uint8Array(bin.length);for(var i=0;i<bin.length;i++)u8[i]=bin.charCodeAt(i);
+  var stub=new Proxy({},{get:function(){return function(){return 0}}});
+  WebAssembly.instantiate(u8,{wasi_snapshot_preview1:stub}).then(function(res){
+    X=res.instance.exports;tick();
+    var cv=$("sky"),cx=cv.getContext("2d"),dpr=Math.min(window.devicePixelRatio||1,2),W=innerWidth,H=innerHeight,
+      n=matchMedia("(max-width:780px)").matches?70:120,
+      still=matchMedia("(prefers-reduced-motion:reduce)").matches,last=0,sp=Number(X.cf_init(n,(Date.now()&0xffffff)|1,W,H)),lp=Number(X.cf_links()),zp=Number(X.cf_zap());
+    function size(){W=innerWidth;H=innerHeight;cv.width=W*dpr;cv.height=H*dpr;cx.setTransform(dpr,0,0,dpr,0,0)}
+    size();addEventListener("resize",size);
+    function frame(ts){
+      var dt=last?(ts-last)/1000:0;last=ts;
+      var nl=X.cf_step(still?0:dt,W,H),mem=X.memory.buffer,S=new Float32Array(mem,sp,n*4),L=new Float32Array(mem,lp,nl*5),Z=new Float32Array(mem,zp,84);
+      cx.clearRect(0,0,W,H);cx.lineCap="round";cx.lineWidth=.8;
+      for(var i=0;i<nl;i++){var o=i*5;cx.strokeStyle="rgba(95,214,255,"+L[o+4].toFixed(3)+")";cx.beginPath();cx.moveTo(L[o],L[o+1]);cx.lineTo(L[o+2],L[o+3]);cx.stroke()}
+      for(i=0;i<n;i++){o=i*4;cx.fillStyle="rgba(228,246,255,"+S[o+3].toFixed(3)+")";cx.beginPath();cx.arc(S[o],S[o+1],S[o+2],0,6.2832);cx.fill()}
+      var np=Z[0]|0,za=Z[1];
+      if(np>1){
+        cx.shadowColor="rgba(255,200,107,.9)";cx.shadowBlur=14;cx.strokeStyle="rgba(255,200,107,"+za.toFixed(3)+")";cx.lineWidth=2;
+        cx.beginPath();cx.moveTo(Z[2],Z[3]);for(i=1;i<np;i++)cx.lineTo(Z[2+i*2],Z[3+i*2]);cx.stroke();
+        cx.shadowBlur=0;cx.fillStyle="rgba(255,236,190,"+za.toFixed(3)+")";cx.beginPath();cx.arc(Z[2+(np-1)*2],Z[3+(np-1)*2],3,0,6.2832);cx.fill()}
+      if(!still)requestAnimationFrame(frame)}
+    requestAnimationFrame(frame)}).catch(function(){});
+}catch(e){}
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,30 @@
+# Satis
+
+*sat cito, si sat bene.*
+
+Every month, 200,000 sats for people who build and help: a Nostr project, other open-source
+work that needs hosting or development time, or people who help others in need.
+
+Live at **https://satis.ruxit.tech** (an [nsite](https://nsite.lol): static files on Blossom servers,
+listed in a signed Nostr manifest, served by an nsite gateway). Applications open soon.
+
+## How it's built
+
+- `src/index.html` - the page. No framework, no external scripts. Profiles are read from Nostr relays
+  in the browser and every event is checked (event id + BIP-340 Schnorr signature) before it is shown.
+- `src/satis.c` - the Satdate clock (days since the genesis block @ .beats, as on
+  [ruxit.tech/satdate](https://ruxit.tech/satdate)) and the constellation in the background:
+  drifting stars that link up, and zaps that jump along the links. Compiled to WebAssembly with
+  [FTLC](https://rysana.com/ftlc), the Faster Than Light Compiler, and inlined into the page.
+  The page's JavaScript only draws what the module computes.
+- `build.sh` - `./build.sh` builds the full version into `dist/` (local preview),
+  `./build.sh soon` the published "applications open soon" version into `dist-soon/`.
+  Needs FTLC's wasm32-wasi compiler at `tools/ftlc-wasm32-wasi` (not in this repo).
+
+## Plan
+
+Applications are encrypted to the Satis admin (NIP-17), so only the admin can read them. Logins
+are with Nostr signers only (NIP-07 / NIP-46); the page never sees a private key. Applicants need a
+working NIP-05; teams link their members through signed confirmations; a reference project
+(code, community or helping people) is required. The selected project is paid over Lightning and
+published here; everyone gets an encrypted Nostr message with the result.
