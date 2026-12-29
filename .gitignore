@@ -1,4 +1,5 @@
 tools/
 dist/
 dist-soon/
+dist-live/
 .DS_Store

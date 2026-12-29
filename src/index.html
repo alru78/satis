@@ -71,6 +71,16 @@ button{cursor:pointer;padding:10px 18px;border-radius:8px;border:1px solid var(-
 button:hover{background:rgba(95,214,255,.22)}button:disabled{opacity:.45;cursor:default}
 button.gold{border-color:var(--gold);background:rgba(255,200,107,.12)}button.gold:hover{background:rgba(255,200,107,.22)}
 .note{font-size:13.5px;color:var(--dim);margin-top:6px}
+.proof{display:flex;flex-wrap:wrap;gap:8px 18px;margin:6px 0 10px}
+.rb{display:flex;align-items:center;gap:7px;font:300 14.5px/1.4 var(--sans);letter-spacing:0;text-transform:none;color:var(--ice);cursor:pointer}
+.rb input{accent-color:var(--gold);width:auto;margin:0}
+.pbox{margin-bottom:4px}
+.share{display:flex;gap:8px;align-items:center;margin:8px 0}
+.share input{flex:1;font:12.5px var(--mono)}
+.remote{margin:-4px 0 16px;padding:14px;border:1px solid var(--edge);border-radius:10px;background:rgba(2,10,20,.45)}
+.qrwrap{display:flex;flex-direction:column;align-items:flex-start;gap:8px;margin-bottom:12px}
+.qr{background:#fff;padding:10px;border-radius:8px;line-height:0}.qr img,.qr svg{width:200px;height:200px}
+.via{display:inline-block;font:11px/1.6 var(--mono);letter-spacing:.06em;padding:0 7px;border-radius:9px;border:1px solid var(--edge);color:var(--dim)}
 .fine{margin-top:16px;padding-top:12px;border-top:1px solid var(--edge);line-height:1.5}
 .fine b{color:var(--ice);font-weight:500}
 .st{font-size:14px;margin-top:6px;min-height:1.4em}.st.ok{color:var(--green)}.st.bad{color:var(--red)}.st.warn{color:var(--gold)}
@@ -151,7 +161,19 @@ footer .eng{color:var(--orange)}
   <section class="glass" id="apply">
     <h2><b>04</b>Apply</h2>
     <!--APPLY-->
-    <div class="who" id="who"><button type="button" id="login">Log in with Nostr</button><span class="note" id="loginst">Signer extension (NIP-07). Remote signers (NIP-46) come with the live version.</span></div>
+    <div id="confirmbox" style="display:none"></div>
+    <div id="applybox">
+    <div class="who" id="who">
+      <button type="button" id="login">Log in with a signer extension</button>
+      <button type="button" id="rlogin">Use a remote signer</button>
+      <span class="note" id="loginst">NIP-07 extension (Alby, nos2x …) or a remote signer (bunker:// link from nsec.app, Amber …). Your key never touches this page.</span>
+    </div>
+    <div id="bunkerrow" class="remote" style="display:none">
+      <div class="qrwrap"><div id="ncqr" class="qr"></div><div class="note" id="ncst">Scan with your signer app (Amber, Primal, nsec.app …).</div>
+        <div class="share"><input readonly id="nclink"><button type="button" class="cp">Copy</button></div>
+        <a id="ncopen" href="#" class="note">On this phone? Open in your signer app</a></div>
+      <div class="full row"><div><label>Or paste a bunker:// link<input id="bunker" placeholder="bunker://…?relay=wss://…"></label></div><button type="button" id="bconnect">Connect</button></div>
+    </div>
     <form id="f" autocomplete="off">
       <div><label>Project name<input id="f_name" required maxlength="120"></label></div>
       <div><label>Reference type<select id="f_type"><option value="code">Code project</option><option value="community">Community project</option><option value="help">Helping people in need</option></select></label></div>
@@ -159,14 +181,22 @@ footer .eng{color:var(--orange)}
       <div class="full"><label>Your role <span class="opt">(e.g. maintainer, contributor since 2025, volunteer)</span><input id="f_role" required maxlength="200"></label></div>
       <div class="full"><label>What you're working on<textarea id="f_desc" required maxlength="3000"></textarea></label></div>
       <div class="full"><label>Why should it be you?<textarea id="f_why" required maxlength="2000"></textarea></label></div>
+      <div class="full"><label>How can Satis see you're part of it?</label>
+        <div class="proof">
+          <label class="rb"><input type="radio" name="proof" value="link" checked> The project names my npub</label>
+          <label class="rb"><input type="radio" name="proof" value="vouch"> People vouch for me on Nostr</label>
+          <label class="rb"><input type="radio" name="proof" value="other"> Something else</label>
+        </div>
+        <div id="p_link" class="pbox"><div class="row"><div><label>Where? <span class="opt">(README or page with your npub, or a NIP-05 like you@project.org)</span><input id="f_plink" placeholder="https://… or name@project.org"></label></div><button type="button" id="pcheck">Check</button></div><div class="st" id="pst"></div></div>
+        <div id="p_vouch" class="pbox" style="display:none"><p class="note">After you send, you get a link for one or two people who know your work. They open it, log in and confirm. They need a working NIP-05 and can't be on your team; people in my web of trust count most.</p></div>
+        <div id="p_other" class="pbox" style="display:none"><label>How can I check? <span class="opt">(e.g. a contact at the organisation, press, photos)</span><textarea id="f_pother" maxlength="1500" style="min-height:64px"></textarea></label></div>
+      </div>
       <div class="full"><label>Team members <span class="opt">(optional, one npub per line; they confirm through a join link)</span><textarea id="f_team" style="min-height:64px" placeholder="npub1…"></textarea></label><div class="st" id="teamst"></div></div>
       <div class="full row"><div><label>Lightning address for the sats <span class="opt">(from your profile if it has one)</span><input id="f_ln" required placeholder="name@wallet.example"></label></div><button type="button" id="lncheck">Check</button></div>
       <div class="full"><div class="st" id="lnst"></div></div>
-      <div class="full"><button class="gold" type="submit" id="send">Preview my application</button></div>
+      <div class="full"><button class="gold" type="submit" id="send">Send my application</button> <span class="st" id="sendst"></span></div>
     </form>
-    <div id="out" style="display:none;margin-top:16px">
-      <p class="note">In the live version this is encrypted to Satis (NIP-17) and sent to the relays. In this preview it stays here.</p>
-      <pre id="outj"></pre>
+    <div id="out" style="display:none;margin-top:16px"></div>
     </div>
     <!--/APPLY-->
   </section>
@@ -183,6 +213,8 @@ footer .eng{color:var(--orange)}
   </footer>
 </div>
 <i id="wm" data-w="__WASM_B64__" hidden></i>
+<script>/*__QR__*/</script>
+<script>/*__LIB__*/</script>
 <script>
 (function(){
 "use strict";
@@ -204,7 +236,7 @@ function round(now){
   var close=Date.UTC(y,m,20,22,59,59);
   if(now>close){m++;if(m>11){m=0;y++}close=Date.UTC(y,m,20,22,59,59)}
   var decide=Date.UTC(y,m+1,0,22,59,59);
-  return {name:MON[m]+" "+y,close:close,decide:decide}}
+  return {id:y+"-"+String(m+1).padStart(2,"0"),name:MON[m]+" "+y,close:close,decide:decide}}
 function cal(ms){var d=new Date(ms);return d.toLocaleDateString("en-GB",{day:"numeric",month:"short",year:"numeric"})}
 function tick(){
   var now=Date.now(),r=round(now);
@@ -217,64 +249,11 @@ tick();setInterval(tick,1000);
 
 /* ---------- small Nostr helpers ---------- */
 function esc(s){return String(s).replace(/[&<>"']/g,function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]})}
-var CH="qpzry9x8gf2tvdw0s3jn54khce6mua7l";
-function polymod(v){var g=[0x3b6a57b2,0x26508e6d,0x1ea119fa,0x3d4233dd,0x2a1462b3],c=1;for(var i=0;i<v.length;i++){var b=c>>25;c=((c&0x1ffffff)<<5)^v[i];for(var j=0;j<5;j++)if((b>>j)&1)c^=g[j]}return c}
-function hrpx(h){var r=[];for(var i=0;i<h.length;i++)r.push(h.charCodeAt(i)>>5);r.push(0);for(i=0;i<h.length;i++)r.push(h.charCodeAt(i)&31);return r}
-function npubOf(hex){var bytes=hex.match(/../g).map(function(h){return parseInt(h,16)}),d=[],acc=0,bits=0;
-  bytes.forEach(function(b){acc=(acc<<8)|b;bits+=8;while(bits>=5){bits-=5;d.push((acc>>bits)&31)}});if(bits)d.push((acc<<(5-bits))&31);
-  var pm=polymod(hrpx("npub").concat(d,[0,0,0,0,0,0]))^1,cs=[];for(var i=0;i<6;i++)cs.push((pm>>(5*(5-i)))&31);
-  return "npub1"+d.concat(cs).map(function(x){return CH[x]}).join("")}
-function hexOfNpub(s){s=s.trim().toLowerCase();if(!/^npub1[qpzry9x8gf2tvdw0s3jn54khce6mua7l]{58}$/.test(s))return null;
-  var d=s.slice(5).split("").map(function(c){return CH.indexOf(c)});if(polymod(hrpx("npub").concat(d))!==1)return null;
-  d=d.slice(0,-6);var acc=0,bits=0,out=[];d.forEach(function(v){acc=(acc<<5)|v;bits+=5;if(bits>=8){bits-=8;out.push((acc>>bits)&255)}});
-  return out.length===32?out.map(function(b){return (b<16?"0":"")+b.toString(16)}).join(""):null}
-
-/* NIP-01 event check: id = sha256 of the serialized event, BIP-340 signature by the expected key */
-var SP=0xfffffffffffffffffffffffffffffffffffffffffffffffffffffffefffffc2fn,SN=0xfffffffffffffffffffffffffffffffebaaedce6af48a03bbfd25e8cd0364141n;
-var G=[0x79be667ef9dcbbac55a06295ce870b07029bfcdb2dce28d959f2815b16f81798n,0x483ada7726a3c4655da4fbfc0e1108a8fd17b448a68554199c47d08ffb10d4b8n,1n];
-function md(a,m){var r=a%m;return r<0n?r+m:r}
-function pw(b,e,m){var r=1n;b=md(b,m);while(e>0n){if(e&1n)r=r*b%m;b=b*b%m;e>>=1n}return r}
-function dbl(P){var X1=P[0],Y=P[1],Z=P[2];if(Z===0n||Y===0n)return [0n,1n,0n];
-  var A=X1*X1%SP,B=Y*Y%SP,C=B*B%SP,D=md(2n*(md((X1+B)*(X1+B)-A-C,SP)),SP),E=3n*A%SP,F=E*E%SP,X3=md(F-2n*D,SP);
-  return [X3,md(E*md(D-X3,SP)-8n*C,SP),2n*Y*Z%SP]}
-function add(P,Q){if(P[2]===0n)return Q;if(Q[2]===0n)return P;
-  var Z1Z1=P[2]*P[2]%SP,Z2Z2=Q[2]*Q[2]%SP,U1=P[0]*Z2Z2%SP,U2=Q[0]*Z1Z1%SP,S1=P[1]*Q[2]%SP*Z2Z2%SP,S2=Q[1]*P[2]%SP*Z1Z1%SP;
-  var H=md(U2-U1,SP),r=md(2n*(S2-S1),SP);if(H===0n)return r===0n?dbl(P):[0n,1n,0n];
-  var I=4n*H*H%SP,J=H*I%SP,V=U1*I%SP,X3=md(r*r-J-2n*V,SP);
-  return [X3,md(r*md(V-X3,SP)-2n*S1*J,SP),md((P[2]+Q[2])*(P[2]+Q[2])-Z1Z1-Z2Z2,SP)*H%SP]}
-function mul(k,P){var R=[0n,1n,0n];for(var i=255;i>=0;i--){R=dbl(R);if((k>>BigInt(i))&1n)R=add(R,P)}return R}
-function liftX(x){if(x>=SP)return null;var c=md(x*x%SP*x+7n,SP),y=pw(c,(SP+1n)/4n,SP);if(y*y%SP!==c)return null;return [x,y%2n===0n?y:SP-y,1n]}
-function big(h){return BigInt("0x"+h)}
-function bytes(h){var a=new Uint8Array(h.length/2);for(var i=0;i<a.length;i++)a[i]=parseInt(h.substr(2*i,2),16);return a}
-function hexOf(buf){return Array.from(new Uint8Array(buf)).map(function(b){return (b<16?"0":"")+b.toString(16)}).join("")}
-/* SHA-256: WebCrypto where the browser offers it; plain JS on http pages (e.g. the FIPS mesh copy), where crypto.subtle is missing */
-var SHK=[],SHI=[];(function(){var n=2,c=0;while(c<64){for(var d=2;d*d<=n;d++)if(n%d===0)break;if(d*d>n){
-  if(c<8)SHI[c]=(Math.pow(n,1/2)%1)*4294967296|0;SHK[c++]=(Math.pow(n,1/3)%1)*4294967296|0}n++}})();
-function sha256js(m){m=new Uint8Array(m);var l=m.length,n=(l+72)>>6<<6,p=new Uint8Array(n),v=new DataView(p.buffer),w=new Int32Array(64),h=SHI.slice(),i,j;
-  p.set(m);p[l]=0x80;v.setUint32(n-8,Math.floor(l/536870912));v.setUint32(n-4,(l*8)>>>0);
-  for(i=0;i<n;i+=64){for(j=0;j<16;j++)w[j]=v.getInt32(i+4*j);
-    for(j=16;j<64;j++){var x=w[j-15],y=w[j-2];w[j]=(((x>>>7|x<<25)^(x>>>18|x<<14)^(x>>>3))+w[j-7]+((y>>>17|y<<15)^(y>>>19|y<<13)^(y>>>10))+w[j-16])|0}
-    var a=h[0],b=h[1],c=h[2],d=h[3],e=h[4],f=h[5],g=h[6],k=h[7];
-    for(j=0;j<64;j++){var t1=(k+((e>>>6|e<<26)^(e>>>11|e<<21)^(e>>>25|e<<7))+((e&f)^(~e&g))+SHK[j]+w[j])|0,
-      t2=(((a>>>2|a<<30)^(a>>>13|a<<19)^(a>>>22|a<<10))+((a&b)^(a&c)^(b&c)))|0;k=g;g=f;f=e;e=(d+t1)|0;d=c;c=b;b=a;a=(t1+t2)|0}
-    h[0]=h[0]+a|0;h[1]=h[1]+b|0;h[2]=h[2]+c|0;h[3]=h[3]+d|0;h[4]=h[4]+e|0;h[5]=h[5]+f|0;h[6]=h[6]+g|0;h[7]=h[7]+k|0}
-  var o=new DataView(new ArrayBuffer(32));for(j=0;j<8;j++)o.setInt32(4*j,h[j]);return o.buffer}
-function sha(b){return (window.crypto&&crypto.subtle)?crypto.subtle.digest("SHA-256",b):Promise.resolve(sha256js(b))}
-var TAG=sha(new TextEncoder().encode("BIP0340/challenge"));
-function schnorrOK(sig,msg,pub){
-  return TAG.then(function(t){var th=new Uint8Array(t),b=new Uint8Array(160);
-    b.set(th,0);b.set(th,32);b.set(bytes(sig.slice(0,64)),64);b.set(bytes(pub),96);b.set(bytes(msg),128);return sha(b)
-  }).then(function(h){
-    var r=big(sig.slice(0,64)),s=big(sig.slice(64)),P=liftX(big(pub));if(!P||r>=SP||s>=SN)return false;
-    var R=add(mul(s,G),mul(md(SN-md(big(hexOf(h)),SN),SN),P));if(R[2]===0n)return false;
-    var zi=pw(R[2],SP-2n,SP),x=R[0]*zi%SP*zi%SP,y=R[1]*pw(zi,3n,SP)%SP;return y%2n===0n&&x===r})}
-var H64=/^[0-9a-f]{64}$/,H128=/^[0-9a-f]{128}$/;
-function verifyEvent(e,pub){
-  if(!e||typeof e!=="object"||e.pubkey!==pub||typeof e.id!=="string"||!H64.test(e.id)||typeof e.sig!=="string"||!H128.test(e.sig)||
-     typeof e.content!=="string"||!Number.isInteger(e.kind)||!Number.isInteger(e.created_at)||e.created_at>Date.now()/1000+600||
-     !Array.isArray(e.tags))return Promise.resolve(false);
-  return sha(new TextEncoder().encode(JSON.stringify([0,e.pubkey,e.created_at,e.kind,e.tags,e.content]))).then(function(h){
-    if(hexOf(h)!==e.id)return false;return schnorrOK(e.sig,e.id,pub)}).catch(function(){return false})}
+/* crypto, bech32, NIP-44, gift wrap, relays: src/lib.js (inlined by build.sh as NL) */
+var H64=/^[0-9a-f]{64}$/;
+function npubOf(h){return NL.npub(h)}
+function hexOfNpub(s){return NL.npubHex(s)}
+function verifyEvent(e,pub){return Promise.resolve(NL.evOK(e,pub))}
 
 /* newest verified kind-0 profile of pub from the relays (first answer after 2.5 s or when all relays are done) */
 function fetchProfile(pub){
@@ -333,23 +312,45 @@ fetchProfile(PK).then(function(ev){
 /* ---------- apply ---------- */
 var me=null,meProfile={};
 function setSt(id,s){var el=$(id);el.className="st "+(s.state||"");el.textContent=s.msg||""}
-if($("f")){
-$("login").addEventListener("click",function(){
-  if(!window.nostr||typeof window.nostr.getPublicKey!=="function"){
-    $("loginst").textContent="No signer extension found. Install one (e.g. Alby or nos2x), or wait for the live version with remote signers.";return}
-  $("login").disabled=true;$("loginst").textContent="Asking your signer for your public key (nothing gets signed)…";
-  Promise.resolve(window.nostr.getPublicKey()).then(function(pub){
-    if(!H64.test(pub||""))throw new Error("signer returned no key");
-    me=pub;$("loginst").textContent="Loading your profile…";
-    return fetchProfile(pub)}).then(function(ev){
+if($("applybox")){
+var ADMIN=PK,
+  LOOKUP=["wss://relay.primal.net","wss://purplepag.es","wss://nos.lol","wss://relay.btcforplebs.com","wss://nostr.ln.ruxit.tech"],
+  INBOX_FALLBACK=["wss://relay.primal.net","wss://nos.lol","wss://relay.damus.io"],
+  SITE_NPUB="npub18u64vztfk4pqt2zgynx4p7cny07kz55ytg9lgvzcxxgflk6zmj8qus4a9c";
+/* where the page was opened: the FIPS mesh copy sets window.SATIS_VIA="mesh"; reported by the page itself (a statistic, not a proof) */
+var VIA=window.SATIS_VIA==="mesh"||/\.fips$/i.test(location.hostname)?"mesh":
+  (location.hostname==="satis.ruxit.tech"||location.hostname.indexOf(SITE_NPUB+".")===0)?"nsite":"other";
+var signer=null,meNip05=false,afterLogin=function(){};
+
+function busy(b){["login","rlogin","bconnect"].forEach(function(i){if($(i))$(i).disabled=b})}
+function loggedIn(s){
+  signer=s;me=s.pub;$("bunkerrow").style.display="none";$("loginst").textContent="Loading your profile…";
+  return fetchProfile(me).then(function(ev){
     meProfile=ev?parseProfile(ev):{};
     var nm=esc(meProfile.display_name||meProfile.name||npubOf(me).slice(0,16)+"…");
     var pic=meProfile.picture&&/^https:\/\//.test(meProfile.picture)?'<img alt="" src="'+esc(meProfile.picture)+'">':"";
-    $("who").innerHTML=pic+'<div><div style="color:var(--ice)">'+nm+'</div><div class="note" id="nip05st">Checking NIP-05…</div></div>';
-    if(meProfile.lud16&&!$("f_ln").value){$("f_ln").value=meProfile.lud16;lnCheck()}
+    $("who").innerHTML=pic+'<div><div style="color:var(--ice)">'+nm+' <span class="note">· '+(s.kind==="remote"?"remote signer":"signer extension")+'</span></div><div class="note" id="nip05st">Checking NIP-05…</div></div>';
+    if(meProfile.lud16&&!$("f_ln").value&&$("f").style.display!=="none"){$("f_ln").value=meProfile.lud16;lnCheck()}
     return nip05Check(meProfile.nip05,me)}).then(function(r){
-    var el=$("nip05st");if(el){el.className="st "+r.state;el.textContent=r.msg}})
-  .catch(function(e){$("login").disabled=false;$("loginst").textContent="Login failed: "+e.message})});
+    meNip05=r.state==="ok";var el=$("nip05st");if(el){el.className="st "+r.state;el.textContent=r.msg}
+    afterLogin()})}
+function loginFail(e){busy(false);$("loginst").textContent=e.message}
+$("login").addEventListener("click",function(){
+  busy(true);$("loginst").textContent="Asking your signer for your public key (nothing gets signed)…";
+  NL.nip07().then(loggedIn).catch(loginFail)});
+var NC_RELAYS=["wss://relay.nsec.app","wss://relay.primal.net"],ncStarted=false;
+function qrSvg(text){var q=qrcode(0,"M");q.addData(text);q.make();return q.createSvgTag({cellSize:4,margin:0,scalable:true})}
+$("rlogin").addEventListener("click",function(){
+  $("bunkerrow").style.display="";if(ncStarted)return;ncStarted=true;
+  NL.nostrconnect(NC_RELAYS,"Satis",function(uri){
+    $("ncqr").innerHTML=qrSvg(uri);$("nclink").value=uri;$("ncopen").href=uri;wireCopy($("bunkerrow"))},
+    function(url){if(/^https:\/\//.test(url))$("ncst").innerHTML='Your signer asks you to approve this page: <a href="'+esc(url)+'" target="_blank" rel="noopener">open the approval page</a>.'})
+  .then(function(s){busy(true);return loggedIn(s)}).catch(function(e){ncStarted=false;$("ncst").textContent=e.message})});
+$("bconnect").addEventListener("click",function(){
+  busy(true);$("loginst").textContent="Connecting to your remote signer… approve the request there.";
+  NL.nip46($("bunker").value,function(url){
+    if(/^https:\/\//.test(url))$("loginst").innerHTML='Your signer asks you to approve this page: <a href="'+esc(url)+'" target="_blank" rel="noopener">open the approval page</a>, then come back.'})
+  .then(loggedIn).catch(loginFail)});
 
 function lnCheck(){
   var a=$("f_ln").value.trim(),m=/^([a-z0-9._+-]+)@([a-z0-9.-]+\.[a-z]{2,})$/i.exec(a);
@@ -371,17 +372,92 @@ function teamCheck(){
   return bad.length?null:ok}
 $("f_team").addEventListener("change",teamCheck);
 
-$("f").addEventListener("submit",function(e){
-  e.preventDefault();var team=teamCheck();if(team===null)return;
-  lnCheck().then(function(lnOk){
-    if(!lnOk)return;
-    var now=Date.now(),r=round(now);
-    var app={type:"satis-application",v:1,round:r.name,submitted_satdate:sdOf(now),submitted_at:Math.floor(now/1000),
-      applicant:me?npubOf(me):"(your npub after login)",
-      project:$("f_name").value.trim(),reference:{type:$("f_type").value,link:$("f_link").value.trim(),role:$("f_role").value.trim()},
-      description:$("f_desc").value.trim(),why:$("f_why").value.trim(),team:team.map(npubOf),lightning_address:$("f_ln").value.trim()};
-    $("outj").textContent=JSON.stringify(app,null,2);$("out").style.display="block";$("out").scrollIntoView({behavior:"smooth",block:"nearest"})})});
+/* proof: the project names the npub (README / page / NIP-05 on the project's domain), people vouch, or something else */
+function proofType(){var r=document.querySelector('input[name=proof]:checked');return r?r.value:"link"}
+Array.prototype.forEach.call(document.querySelectorAll("input[name=proof]"),function(r){r.addEventListener("change",function(){
+  ["link","vouch","other"].forEach(function(k){$("p_"+k).style.display=proofType()===k?"":"none"})})});
+function proofCheck(){
+  var v=$("f_plink").value.trim();
+  if(!me){setSt("pst",{state:"bad",msg:"Log in first, so Satis knows which npub to look for."});return Promise.resolve(null)}
+  if(/^[^@\s\/]+@[^@\s\/]+\.[a-z]{2,}$/i.test(v))
+    return nip05Check(v,me).then(function(r){setSt("pst",r.state==="ok"?{state:"ok",msg:"✓ "+v+" points to your npub."}:r);return r.state==="ok"});
+  if(!/^https:\/\/[^\s]+$/.test(v)){setSt("pst",{state:"bad",msg:"Paste an https:// link or a NIP-05 address."});return Promise.resolve(null)}
+  var url=v,gh=/^https:\/\/github\.com\/([\w.-]+)\/([\w.-]+?)(?:\.git)?\/?$/.exec(v);
+  if(gh)url="https://api.github.com/repos/"+gh[1]+"/"+gh[2]+"/readme";
+  setSt("pst",{state:"",msg:"Looking for your npub there…"});
+  return fetch(url,{cache:"no-store",headers:gh?{Accept:"application/vnd.github.raw"}:{}}).then(function(r){if(!r.ok)throw new Error("HTTP "+r.status);return r.text()}).then(function(t){
+    var found=t.indexOf(npubOf(me))>=0||t.indexOf(me)>=0;
+    setSt("pst",found?{state:"ok",msg:"✓ Found your npub there."}:{state:"bad",msg:"Your npub isn't on that page (yet). Add it, or choose another way."});return found})
+  .catch(function(){setSt("pst",{state:"",msg:"Couldn't check it from the browser (that site doesn't allow it). That's fine: it gets checked by hand."});return null})}
+$("pcheck").addEventListener("click",proofCheck);
 
+function b64u(o){return btoa(unescape(encodeURIComponent(JSON.stringify(o)))).replace(/\+/g,"-").replace(/\//g,"_").replace(/=+$/,"")}
+function unb64u(s){return JSON.parse(decodeURIComponent(escape(atob(s.replace(/-/g,"+").replace(/_/g,"/")))))}
+function confirmLink(kind,app){return location.origin+location.pathname+"#confirm="+b64u({k:kind,r:app.round,i:app.id,a:me,p:app.project.slice(0,80)})}
+function shareBox(u){return '<div class="share"><input readonly value="'+esc(u)+'"><button type="button" class="cp">Copy</button></div>'}
+function wireCopy(root){Array.prototype.forEach.call(root.querySelectorAll(".cp"),function(b){b.addEventListener("click",function(){
+  var i=b.previousElementSibling;i.select();
+  var done=function(){b.textContent="Copied";setTimeout(function(){b.textContent="Copy"},1500)};
+  if(navigator.clipboard&&window.isSecureContext)navigator.clipboard.writeText(i.value).then(done,function(){document.execCommand("copy");done()});
+  else{document.execCommand("copy");done()}})})}
+function relayLine(res){return Object.keys(res).map(function(k){return esc(k.replace("wss://",""))+" "+(res[k]==="ok"?"✓":"✗")}).join(" · ")}
+
+$("f").addEventListener("submit",function(e){
+  e.preventDefault();
+  if(!signer){setSt("sendst",{state:"bad",msg:"Log in first."});return}
+  var team=teamCheck();if(team===null)return;
+  var pt=proofType();
+  if(pt==="link"&&!$("f_plink").value.trim()){setSt("sendst",{state:"bad",msg:"Say where the project names your npub, or choose another way."});return}
+  if(pt==="other"&&!$("f_pother").value.trim()){setSt("sendst",{state:"bad",msg:"Say how your part in the project can be checked."});return}
+  $("send").disabled=true;setSt("sendst",{state:"",msg:"Checking…"});
+  Promise.all([lnCheck(),pt==="link"?proofCheck():Promise.resolve(null)]).then(function(c){
+    if(!c[0])throw new Error("fix the Lightning address first");
+    var now=Date.now(),r=round(now),id=NL.hex(crypto.getRandomValues(new Uint8Array(8)));
+    var app={type:"satis/application",v:1,id:id,round:r.id,round_name:r.name,submitted_satdate:sdOf(now),submitted_at:Math.floor(now/1000),via:VIA,
+      project:$("f_name").value.trim(),reference:{type:$("f_type").value,link:$("f_link").value.trim(),role:$("f_role").value.trim()},
+      description:$("f_desc").value.trim(),why:$("f_why").value.trim(),
+      proof:pt==="link"?{type:"link",where:$("f_plink").value.trim(),checked:c[1]}:pt==="other"?{type:"other",note:$("f_pother").value.trim()}:{type:"vouch"},
+      team:team.map(npubOf),lightning_address:$("f_ln").value.trim(),nip05:meProfile.nip05||null,nip05_ok:meNip05};
+    var text="Satis application · "+r.name+"\n\nProject: "+app.project+"\nLink: "+app.reference.link+"\nRole: "+app.reference.role+
+      "\n\n"+app.description+"\n\nWhy me: "+app.why+"\n\nProof: "+pt+(app.proof.where?" · "+app.proof.where:"")+(app.proof.note?" · "+app.proof.note:"")+
+      "\nLightning: "+app.lightning_address+(team.length?"\nTeam: "+app.team.join(", "):"")+"\nSent "+app.submitted_satdate+" via "+VIA;
+    setSt("sendst",{state:"",msg:"Encrypting and sending… your signer may ask you to approve a few times."});
+    return NL.sendDM(signer,ADMIN,text,[["subject","Satis application "+r.id],["satis",JSON.stringify(app)]],LOOKUP,INBOX_FALLBACK).then(function(res){
+      $("f").style.display="none";
+      var h='<p class="lead" style="margin:0 0 6px">✓ Sent. Only Satis can read it; a copy is in your own Nostr DMs.</p><p class="note">Relays: '+relayLine(res.relays)+'</p>';
+      if(pt==="vouch")h+='<p style="margin-top:14px">Send this link to one or two people who know your work:</p>'+shareBox(confirmLink("vouch",app));
+      if(team.length)h+='<p style="margin-top:14px">Your team members confirm here, each with their own npub:</p>'+shareBox(confirmLink("team",app));
+      h+='<p class="note" style="margin-top:14px">The result comes as an encrypted Nostr message by '+sdOf(r.decide)+' ('+cal(r.decide)+').</p>';
+      $("out").innerHTML=h;$("out").style.display="block";wireCopy($("out"));$("out").scrollIntoView({behavior:"smooth",block:"nearest"})})})
+  .catch(function(e){$("send").disabled=false;setSt("sendst",{state:"bad",msg:"Not sent: "+e.message})})});
+
+/* confirm page (#confirm=…): vouch for an applicant, or confirm team membership */
+var cm=/^#confirm=([A-Za-z0-9_-]{20,600})$/.exec(location.hash),cf=null;
+if(cm){try{cf=unb64u(cm[1])}catch(e){}
+  if(!cf||(cf.k!=="vouch"&&cf.k!=="team")||!H64.test(cf.a)||!/^[0-9a-f]{16}$/.test(cf.i)||!/^\d{4}-\d{2}$/.test(cf.r))cf=null}
+if(cf){
+  var box=$("confirmbox"),what=cf.k==="vouch"?"vouch for":"confirm you're on the team of";
+  box.innerHTML='<p class="lead" style="margin:0 0 6px" id="cfh">Someone asks you to '+what+' their Satis application.</p>'+
+    '<p class="note">Project: <b style="color:var(--ice)">'+esc(cf.p||"")+'</b> · round '+esc(cf.r)+' · applicant <span style="font-family:var(--mono)">'+esc(npubOf(cf.a).slice(0,20))+'…</span></p>'+
+    '<div id="cfwho" style="margin-top:14px"></div><div id="cfform" style="display:none;margin-top:12px">'+
+    '<label>'+(cf.k==="vouch"?"How do you know this project and person?":"Your part in the project (optional)")+'<textarea id="cf_note" maxlength="1000" style="min-height:72px"></textarea></label>'+
+    '<div style="margin-top:12px"><button class="gold" type="button" id="cfsend">'+(cf.k==="vouch"?"Send my vouch":"Confirm")+'</button> <span class="st" id="cfst"></span></div></div><div id="cfout"></div>';
+  box.style.display="";$("applybox").style.display="none";
+  $("cfwho").appendChild($("who"));$("cfwho").appendChild($("bunkerrow"));
+  fetchProfile(cf.a).then(function(ev){if(!ev)return;var p=parseProfile(ev),n=p.display_name||p.name;
+    if(n)$("cfh").textContent=n+" asks you to "+what+" their Satis application."});
+  afterLogin=function(){
+    if(me===cf.a){$("cfout").innerHTML='<p class="st bad">That\'s the applicant\'s own npub. Please send the link to someone else.</p>';return}
+    $("cfform").style.display="";
+    if(cf.k==="vouch"&&!meNip05)setSt("cfst",{state:"bad",msg:"Without a working NIP-05 on your profile your vouch can't count. You can still send it."})};
+  $("cfsend").addEventListener("click",function(){
+    $("cfsend").disabled=true;setSt("cfst",{state:"",msg:"Encrypting and sending…"});
+    var now=Date.now(),msg={type:cf.k==="vouch"?"satis/vouch":"satis/team",v:1,round:cf.r,app:cf.i,applicant:cf.a,project:cf.p,
+      note:$("cf_note").value.trim(),via:VIA,sent_satdate:sdOf(now),sent_at:Math.floor(now/1000),nip05:meProfile.nip05||null,nip05_ok:meNip05};
+    var text=(cf.k==="vouch"?"Satis vouch · I vouch for ":"Satis team confirmation · I'm on the team of ")+npubOf(cf.a)+" ("+cf.p+", round "+cf.r+")"+(msg.note?"\n\n"+msg.note:"");
+    NL.sendDM(signer,ADMIN,text,[["subject","Satis "+cf.k+" "+cf.r],["satis",JSON.stringify(msg)]],LOOKUP,INBOX_FALLBACK).then(function(res){
+      $("cfform").style.display="none";$("cfout").innerHTML='<p class="lead" style="margin:12px 0 6px">✓ Thank you. Sent encrypted to Satis.</p><p class="note">Relays: '+relayLine(res.relays)+'</p>'})
+    .catch(function(e){$("cfsend").disabled=false;setSt("cfst",{state:"bad",msg:"Not sent: "+e.message})})})}
 }
 /* ---------- constellation (satis.wasm computes stars, links and zaps; this only draws) ---------- */
 try{
