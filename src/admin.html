@@ -556,7 +556,9 @@ function card(M, a, dup) {
   var m = a.m, st = statusOf(M, a), ref = m.reference || {}, proof = m.proof || {};
   var c = h("div", { class: "card " + st.s });
   var badges = [pill(st.s === "open" ? "open" : st.s, st.s === "paid" ? "ok" : st.s === "selected" ? "warn" : st.s === "rejected" ? "bad" : "cy"),
-    pill("via " + (m.via === "mesh" || m.via === "nsite" ? m.via : "other"), m.via === "mesh" ? "or" : m.via === "nsite" ? "cy" : ""),
+    /* the page only ever writes nsite, mesh or other: any other value (or none) was not sent from the Satis page */
+    m.via === "mesh" || m.via === "nsite" || m.via === "other" ? pill("via " + m.via, m.via === "mesh" ? "or" : m.via === "nsite" ? "cy" : "")
+      : pill("not sent from the Satis page (via: " + (m.via == null || m.via === "" ? "none" : clip(m.via, 24)) + ")", "bad"),
     dup ? pill("more than one application from this npub", "bad") : null,
     starCount(M, a.key) ? pill("★ " + (REVIEWERS.length ? starCount(M, a.key) + " of " + (REVIEWERS.length + 1) + " shortlisted" : "shortlisted"), "warn") : null,
     pill("NIP-05 at sending: " + (m.nip05_state || (m.nip05_ok ? "ok" : "bad")), m.nip05_state === "ok" || (!m.nip05_state && m.nip05_ok) ? "ok" : m.nip05_state === "unchecked" ? "warn" : "bad")];
