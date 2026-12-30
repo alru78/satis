@@ -79,8 +79,11 @@ textarea{width:100%;min-height:110px;resize:vertical}
 
 <section class="glass" id="ctl" style="display:none">
   <h2>Inbox</h2>
+  <div class="row" style="justify-content:space-between;margin-bottom:12px">
+    <div id="me"></div>
+    <button type="button" id="logout" class="small">Log out</button>
+  </div>
   <div class="row">
-    <span id="who" class="note"></span>
     <label class="note">Round <select id="rsel"></select></label>
     <button type="button" id="load" class="gold">Load messages</button>
     <button type="button" id="forget" class="small">Forget decrypted cache</button>
@@ -197,10 +200,27 @@ function loggedIn(s) {
   if (s.pub !== ADMIN) { busy(false); if (s.close) s.close(); $("loginst").className = "st bad";
     $("loginst").textContent = "That signer holds " + NL.npub(s.pub).slice(0, 18) + "…, not the Satis admin npub. Nothing was loaded."; return; }
   signer = s; $("loginbox").style.display = "none"; $("ctl").style.display = "";
-  $("who").textContent = "Logged in as admin (" + (s.kind === "remote" ? "remote signer" : "signer extension") + ")";
+  showMe(s); loadProfiles([s.pub]).then(function () { showMe(s); });
   fillRounds(); render();
   loadFollows();
 }
+/* who is signed in: picture, name, role, npub, NIP-05, which signer (reviewers will see their own here) */
+function roleOf(p) { return p === ADMIN ? "admin" : REVIEWERS.indexOf(p) >= 0 ? "reviewer" : "not allowed"; }
+function showMe(s) {
+  var c = profiles[s.pub], np = NL.npub(s.pub), nip = h("span", { class: "st" }),
+    img = c && safeUrl(c.picture) ? h("img", { src: c.picture, alt: "" }) : h("img", { alt: "" });
+  var box = $("me"); box.textContent = "";
+  add(box, [h("div", { class: "who", style: "margin-top:0" }, img, h("div", null,
+    h("div", { class: "nm" }, "Signed in as ", h("b", { text: name(s.pub) }), " ", pill(roleOf(s.pub), roleOf(s.pub) === "admin" ? "or" : "cy")),
+    h("div", null, h("a", { href: "https://njump.me/" + np, class: "note", text: np.slice(0, 24) + "…" + np.slice(-6) }), " ",
+      h("span", { class: "note", text: "· " + (s.kind === "remote" ? "remote signer (NIP-46)" : "signer extension (NIP-07)") + " · " }), nip)))]);
+  if (c && c.nip05) nip05Check(c.nip05, s.pub).then(function (r) { nip.className = "st " + r.state; nip.textContent = "NIP-05 " + r.msg; });
+  else nip.textContent = c === undefined ? "" : "no NIP-05 on the profile";
+}
+$("logout").addEventListener("click", function () {
+  if (signer && signer.close) try { signer.close(); } catch (e) {}
+  signer = null; location.reload();
+});
 function loginFail(e) { busy(false); $("loginst").className = "st bad"; $("loginst").textContent = e.message; }
 $("login").addEventListener("click", function () { busy(true); $("loginst").className = "st"; $("loginst").textContent = "Asking your signer for your public key…"; NL.nip07().then(loggedIn).catch(loginFail); });
 var ncStarted = false;
