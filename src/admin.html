@@ -632,7 +632,7 @@ function actions(M, a, st, teamHex) {
       if (sats !== AMOUNT) throw Error("the invoice is for " + (sats == null ? "an unreadable amount" : sats.toLocaleString("en") + " sats") + ", not " + AMOUNT.toLocaleString("en") + ". Don't pay it.");
       out.textContent = "";
       var q = h("div", { class: "qr" }); q.innerHTML = qrSvg("lightning:" + j.pr, 5);
-      add(out, [h("p", { class: "st ok", text: "Invoice for " + AMOUNT.toLocaleString("en") + " sats to " + a.m.lightning_address + " (amount checked). Scan with ZEUS:" }), q,
+      add(out, [h("p", { class: "st ok", text: "Invoice for " + AMOUNT.toLocaleString("en") + " sats to " + a.m.lightning_address + " (amount checked). Pay it from the node (CLN): copy the invoice below, or scan the QR. }), q,
         h("div", { class: "share" }, h("input", { readonly: "readonly", value: j.pr }), h("button", { type: "button", class: "cp small", text: "Copy" })),
         h("p", { class: "note", text: "Before paying, a free probe from the node shows whether the wallet can receive it. After paying, record it here." }),
         h("button", { type: "button", class: "gold", text: "Paid: record it", on: { click: function () { composer("paid"); } } })]);
