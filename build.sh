@@ -24,6 +24,13 @@ csp = ("default-src 'none'; script-src %s chrome-extension: moz-extension: safar
 s = s.replace("__CSP__", csp)
 open("dist-admin/admin.html", "w").write(s)
 PY
+  # syntax check of every inline script (a broken one makes the buttons silently do nothing)
+  if command -v node >/dev/null; then
+    t=$(mktemp -d)
+    python3 -I -c 'import re,sys; [open("%s/s%d.js"%(sys.argv[1],i),"w").write(x) for i,x in enumerate(re.findall(r"<script>(.*?)</script>",open("dist-admin/admin.html").read(),re.S))]' "$t"
+    for f in "$t"/s*.js; do node --check "$f" || { rm -rf "$t" dist-admin/admin.html; echo "syntax error in the admin page: not built"; exit 1; }; done
+    rm -rf "$t"
+  else echo "node not found: inline scripts not syntax-checked"; fi
   cp src/favicon.svg dist-admin/
   echo "built dist-admin/admin.html ($(wc -c < dist-admin/admin.html | tr -d ' ') bytes): local only, do not publish"
   exit 0
