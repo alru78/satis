@@ -228,13 +228,14 @@ $("forget").addEventListener("click", function () { if (!confirm("Forget all dec
 
 /* ---------- loading: kind-1059 gift wraps to the admin, paged per relay ---------- */
 function progress(t, cls) { $("progress").className = "st " + (cls || ""); $("progress").textContent = t; }
+var perRelay = {};
 function pageRelay(u, since, seen, onPage) {
-  var until = null, n = 0;
+  var until = null, n = 0, mine = {}; perRelay[u] = 0;
   function step(i) {
     var f = { kinds: [1059], "#p": [ADMIN], since: since, limit: 500 }; if (until) f.until = until;
     return NL.req([u], f, 9000, signer).then(function (evs) {
       var fresh = 0, oldest = Infinity;
-      evs.forEach(function (e) { if (e.created_at < oldest) oldest = e.created_at; if (!seen[e.id]) { seen[e.id] = e; fresh++; n++; } });
+      evs.forEach(function (e) { if (e.created_at < oldest) oldest = e.created_at; if (!mine[e.id]) { mine[e.id] = 1; perRelay[u]++; } if (!seen[e.id]) { seen[e.id] = e; fresh++; n++; } });
       onPage();
       if (evs.length < 50 || !fresh || i >= 20) return n;
       until = oldest; return step(i + 1);
@@ -276,7 +277,8 @@ $("load").addEventListener("click", function () {
             .then(function () { done++; if (done % 5 === 0 || done === wraps.length) progress("Decrypted " + done + " / " + wraps.length + " · Satis messages: " + found + (failed ? " · unreadable: " + failed : "")); });
         }).then(function () {
           saveCache();
-          progress("Done: " + total + " gift wraps on the relays, " + wraps.length + " decrypted now (" + found + " new Satis messages" + (failed ? ", " + failed + " unreadable" : "") + ").", "ok");
+          progress("Done: " + total + " gift wraps on the relays, " + wraps.length + " decrypted now (" + found + " new Satis messages" + (failed ? ", " + failed + " unreadable" : "") + ") · per relay: " +
+            Object.keys(perRelay).map(function (u) { return u.replace("wss://", "") + " " + perRelay[u]; }).join(" · "), "ok");
           fillRounds(); render();
         });
       });
@@ -379,7 +381,7 @@ function personRow(p, extra) {
     h("div", { class: "nm" }, name(p), " ", h("a", { href: "https://njump.me/" + NL.npub(p), class: "note", text: NL.npub(p).slice(0, 20) + "…" })),
     h("div", null, wotPill(p), agePill(p), nip), extra || null));
   if (c && c.nip05) nip05Check(c.nip05, p).then(function (r) { nip.className = "st " + r.state; nip.textContent = "NIP-05 now: " + r.msg; });
-  else nip.textContent = c === undefined ? "" : "no NIP-05 on the profile now";
+  else { nip.className = "st bad"; nip.textContent = c === undefined ? "" : c === null ? "no profile found on the relays" : "no NIP-05 on the profile now"; }
   return row;
 }
 function githubLogin(p) { var c = profiles[p]; if (!c || !c._tags) return null; var t = c._tags.filter(function (x) { return x[0] === "i" && /^github:[\w-]+$/.test(x[1] || ""); })[0]; return t ? t[1].slice(7) : null; }
