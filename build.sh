@@ -5,6 +5,29 @@
 #   ./build.sh live    -> dist-live/  applications open: the form without the preview banner (published since 2027 round 1)
 set -e
 cd "$(dirname "$0")"
+#   ./build.sh admin   -> dist-admin/ the admin page: LOCAL ONLY, never published (run ./admin.sh)
+if [ "${1:-}" = admin ]; then
+  mkdir -p dist-admin
+  python3 -I - <<'PY'
+import base64, hashlib, re
+s = open("src/admin.html").read()
+lib = open("src/lib.js").read(); qr = open("src/vendor/qrcode-generator-1.4.4.js").read()
+assert "</script" not in lib and "</script" not in qr
+assert s.count("/*__LIB__*/") == 1 and s.count("/*__QR__*/") == 1 and s.count("__CSP__") == 1
+s = s.replace("/*__LIB__*/", lib).replace("/*__QR__*/",
+    "/* qrcode-generator 1.4.4, Copyright (c) 2009 Kazuhiko Arase, MIT license (src/vendor) */\n" + qr)
+# only these exact inline scripts may run (applicant text is untrusted: a slip in escaping must not run code next to the signer)
+hs = ["'sha256-%s'" % base64.b64encode(hashlib.sha256(x.encode()).digest()).decode() for x in re.findall(r"<script>(.*?)</script>", s, flags=re.S)]
+assert len(hs) == 3
+csp = ("default-src 'none'; script-src %s chrome-extension: moz-extension: safari-web-extension:; style-src 'unsafe-inline'; "
+       "img-src 'self' https: data:; connect-src https: wss:; base-uri 'none'; form-action 'none'") % " ".join(hs)
+s = s.replace("__CSP__", csp)
+open("dist-admin/admin.html", "w").write(s)
+PY
+  cp src/favicon.svg dist-admin/
+  echo "built dist-admin/admin.html ($(wc -c < dist-admin/admin.html | tr -d ' ') bytes): local only, do not publish"
+  exit 0
+fi
 MODE=${1:-full}; OUT=dist; [ "$MODE" = soon ] && OUT=dist-soon; [ "$MODE" = live ] && OUT=dist-live
 mkdir -p $OUT
 tools/ftlc-wasm32-wasi -O3 src/satis.c -o $OUT/satis.wasm

@@ -1,0 +1,568 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="__CSP__">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
+<meta name="referrer" content="no-referrer">
+<title>Satis admin (local)</title>
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<style>
+:root{--bg:#000105;--glass:rgba(8,22,38,.62);--edge:rgba(110,210,255,.28);--cyan:#5fd6ff;--ice:#e4f6ff;--text:#b9d3e6;--dim:#6f8ca3;--orange:#ff9b45;--gold:#ffc86b;--red:#ff5a63;--green:#6fe3a5;
+--sans:"Avenir Next","Helvetica Neue","Segoe UI",Roboto,Arial,sans-serif;--mono:ui-monospace,"SF Mono",Menlo,Consolas,monospace}
+*{box-sizing:border-box}
+html{background:var(--bg)}
+body{margin:0;min-height:100vh;color:var(--text);font:300 15px/1.55 var(--sans);
+background:radial-gradient(ellipse at 50% -10%,rgba(30,90,150,.22),transparent 60%),radial-gradient(ellipse at 100% 100%,rgba(255,170,80,.06),transparent 50%),var(--bg)}
+.wrap{max-width:1100px;margin:0 auto;padding:22px 18px 48px}
+a{color:var(--cyan);text-decoration-color:rgba(95,214,255,.4);text-underline-offset:3px;word-break:break-all}a:hover{color:var(--ice)}
+.top{display:flex;justify-content:space-between;align-items:center;gap:12px;margin:0 0 18px;font:500 11px/1 var(--sans);letter-spacing:.32em;text-transform:uppercase;color:var(--dim)}
+.top b{color:var(--orange);font-weight:500}.top i{flex:1;height:1px;background:linear-gradient(90deg,var(--edge),transparent)}
+.glass{background:var(--glass);border:1px solid var(--edge);border-radius:14px;padding:18px 22px;margin:0 0 16px;box-shadow:0 18px 40px rgba(0,0,0,.45)}
+h2{margin:0 0 10px;font:400 13px/1.3 var(--sans);letter-spacing:.3em;text-transform:uppercase;color:var(--cyan)}
+h3{margin:0;font:400 20px/1.25 var(--sans);color:var(--ice)}
+p{margin:0 0 10px}
+button{cursor:pointer;padding:8px 14px;border-radius:8px;border:1px solid var(--cyan);background:rgba(95,214,255,.12);color:var(--ice);font:500 11px/1.2 var(--sans);letter-spacing:.18em;text-transform:uppercase}
+button:hover{background:rgba(95,214,255,.22)}button:disabled{opacity:.45;cursor:default}
+button.gold{border-color:var(--gold);background:rgba(255,200,107,.12)}button.gold:hover{background:rgba(255,200,107,.22)}
+button.red{border-color:var(--red);background:rgba(255,90,99,.1)}button.red:hover{background:rgba(255,90,99,.2)}
+button.small{padding:5px 9px;font-size:10px}
+input,select,textarea{margin-top:4px;padding:8px 10px;border-radius:8px;border:1px solid rgba(110,210,255,.25);background:rgba(2,10,20,.75);color:var(--ice);font:300 14px/1.45 var(--sans)}
+textarea{width:100%;min-height:110px;resize:vertical}
+.row{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+.note{font-size:13px;color:var(--dim)}
+.st{font-size:13px}.st.ok{color:var(--green)}.st.bad{color:var(--red)}.st.warn{color:var(--gold)}
+.pill{display:inline-block;padding:2px 9px;border-radius:999px;border:1px solid var(--edge);font:500 10px/1.6 var(--sans);letter-spacing:.16em;text-transform:uppercase;color:var(--dim);margin-right:6px;vertical-align:2px}
+.pill.ok{border-color:var(--green);color:var(--green)}.pill.bad{border-color:var(--red);color:var(--red)}.pill.warn{border-color:var(--gold);color:var(--gold)}.pill.cy{border-color:var(--cyan);color:var(--cyan)}.pill.or{border-color:var(--orange);color:var(--orange)}
+.card{border:1px solid rgba(110,210,255,.2);border-radius:12px;padding:16px 18px;margin:0 0 14px;background:rgba(2,10,20,.5)}
+.card.selected{border-color:var(--gold)}.card.paid{border-color:var(--green)}.card.rejected{opacity:.7}
+.grid{display:grid;grid-template-columns:150px 1fr;gap:4px 14px;margin-top:10px;font-size:14px}
+.grid>.k{font:500 10.5px/2 var(--sans);letter-spacing:.18em;text-transform:uppercase;color:var(--dim)}
+.who{display:flex;gap:12px;align-items:center;margin-top:10px}
+.who img{width:44px;height:44px;border-radius:50%;object-fit:cover;border:1px solid var(--edge);background:#08131f;flex:none}
+.who .nm{color:var(--ice);font-size:15px}
+.mono{font-family:var(--mono);font-size:12.5px}
+.txt{white-space:pre-wrap;word-break:break-word;color:var(--ice)}
+.sub{margin-top:8px;padding:10px 12px;border-left:2px solid var(--edge);background:rgba(8,22,38,.4);border-radius:0 8px 8px 0}
+.actions{margin-top:14px;padding-top:12px;border-top:1px solid rgba(110,210,255,.14)}
+.qr{background:#fff;padding:12px;border-radius:10px;width:300px;max-width:100%}
+.qr svg{display:block;width:100%;height:auto}
+.remote{margin-top:12px;padding:12px;border:1px solid var(--edge);border-radius:10px}
+.remote .qrs{background:#fff;padding:8px;border-radius:8px;width:200px}
+.remote .qrs svg{display:block;width:100%;height:auto}
+.share{display:flex;gap:8px;align-items:center;margin:8px 0}.share input{flex:1;font:12px var(--mono)}
+.sum{display:flex;flex-wrap:wrap;gap:18px;margin:8px 0 0;font-size:14px}.sum b{color:var(--ice);font-weight:500}
+</style>
+</head>
+<body>
+<div class="wrap">
+<div class="top"><span><b>Satis</b> · admin (local only)</span><i></i><span id="sdnow"></span></div>
+
+<section class="glass" id="loginbox">
+  <h2>Log in</h2>
+  <p class="note">This page runs only on this computer and is never published. Only the Satis admin npub can use it. Your key stays in your signer: the page asks it to decrypt and sign.</p>
+  <div class="row">
+    <button type="button" id="login">Signer extension</button>
+    <button type="button" id="rlogin">Remote signer (QR)</button>
+    <input id="bunker" placeholder="bunker://…" style="flex:1;min-width:240px" autocomplete="off">
+    <button type="button" id="bconnect">Connect bunker</button>
+  </div>
+  <div class="remote" id="bunkerrow" style="display:none">
+    <div class="row" style="align-items:flex-start"><div class="qrs" id="ncqr"></div>
+      <div style="flex:1;min-width:220px"><p class="note">Scan with your signer app (Amber, nsec.app, Primal …).</p>
+      <div class="share"><input readonly id="nclink"><button type="button" class="cp small">Copy</button></div><p class="st" id="ncst"></p></div></div>
+  </div>
+  <p class="st" id="loginst" style="margin-top:10px"></p>
+</section>
+
+<section class="glass" id="ctl" style="display:none">
+  <h2>Inbox</h2>
+  <div class="row">
+    <span id="who" class="note"></span>
+    <label class="note">Round <select id="rsel"></select></label>
+    <button type="button" id="load" class="gold">Load messages</button>
+    <button type="button" id="forget" class="small">Forget decrypted cache</button>
+  </div>
+  <p class="st" id="progress" style="margin-top:10px"></p>
+  <div class="sum" id="sum"></div>
+</section>
+
+<div id="list"></div>
+</div>
+<script>/*__QR__*/</script>
+<script>/*__LIB__*/</script>
+<script>
+(function () {
+"use strict";
+var ADMIN = "83794dfe51d2b27601897f8b735abef0afc1dd09515f97a5fe2032c1e46c6636";
+var AMOUNT = 200000;
+var LOOKUP = ["wss://relay.primal.net", "wss://purplepag.es", "wss://nos.lol", "wss://relay.btcforplebs.com", "wss://nostr.ln.ruxit.tech"];
+var INBOX_FALLBACK = ["wss://relay.primal.net", "wss://nos.lol", "wss://relay.damus.io"];
+var PROFILE_RELAYS = ["wss://relay.primal.net", "wss://purplepag.es", "wss://relay.damus.io", "wss://nostr.ln.ruxit.tech"];
+var WOT_RELAYS = ["wss://relay.primal.net", "wss://purplepag.es"];      /* bulk follow-list queries: never nos.lol */
+var AGE_RELAYS = ["wss://relay.primal.net", "wss://relay.damus.io"];
+var NC_RELAYS = ["wss://relay.nsec.app", "wss://relay.primal.net"];
+var LAUNCH = Math.floor(Date.UTC(2026, 11, 27) / 1000);                 /* applications opened 29 Dec 2026; wraps are back-dated up to 2 days */
+var CACHE_KEY = "satis-admin-v1:" + ADMIN.slice(0, 8);
+var H64 = /^[0-9a-f]{64}$/, ID16 = /^[0-9a-f]{16}$/, RID = /^\d{4}-\d{2}$/;
+var $ = function (i) { return document.getElementById(i); };
+
+/* ---------- DOM helpers: applicant data only ever goes through textContent / checked URLs ---------- */
+function h(tag, attrs) {
+  var e = document.createElement(tag), i, k;
+  if (attrs) for (k in attrs) {
+    if (attrs[k] == null || attrs[k] === false) continue;
+    if (k === "text") e.textContent = attrs[k];
+    else if (k === "href") { var u = safeUrl(attrs[k]); if (u) { e.href = u; e.target = "_blank"; e.rel = "noopener noreferrer nofollow"; } }
+    else if (k === "src") { var s = safeUrl(attrs[k]); if (s) { e.src = s; e.referrerPolicy = "no-referrer"; e.loading = "lazy"; } }
+    else if (k === "on") { for (var ev in attrs.on) e.addEventListener(ev, attrs.on[ev]); }
+    else e.setAttribute(k, attrs[k]);
+  }
+  for (i = 2; i < arguments.length; i++) add(e, arguments[i]);
+  return e;
+}
+function add(e, c) { if (c == null || c === false) return; if (Array.isArray(c)) { c.forEach(function (x) { add(e, x); }); return; }
+  e.appendChild(typeof c === "string" || typeof c === "number" ? document.createTextNode(String(c)) : c); }
+function safeUrl(u) { u = String(u || "").trim(); return /^https:\/\/[^\s<>"'\\]+$/i.test(u) ? u : null; }
+function pill(text, cls) { return h("span", { class: "pill " + (cls || ""), text: text }); }
+function clip(s, n) { s = String(s == null ? "" : s); return s.length > n ? s.slice(0, n) + "…" : s; }
+
+/* ---------- Satdate + rounds (same formulas as the public page) ---------- */
+function sdOf(ms) { var t = ms + 3600000; return (Math.floor(t / 86400000) - 14247) + "@" + String(Math.floor((t % 86400000) / 86400)).padStart(3, "0"); }
+var MON = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
+function roundAt(now) {
+  var d = new Date(now), y = d.getUTCFullYear(), m = d.getUTCMonth(), close = Date.UTC(y, m, 20, 22, 59, 59);
+  if (now > close) { m++; if (m > 11) { m = 0; y++; } }
+  return roundOf(y + "-" + String(m + 1).padStart(2, "0"));
+}
+function roundOf(id) {
+  var y = +id.slice(0, 4), m = +id.slice(5, 7) - 1;
+  return { id: id, name: MON[m] + " " + y, close: Date.UTC(y, m, 20, 22, 59, 59), decide: Date.UTC(y, m + 1, 0, 22, 59, 59) };
+}
+function cal(ms) { return new Date(ms).toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" }); }
+function when(sec) { var ms = sec * 1000; return sdOf(ms) + " (" + new Date(ms).toLocaleString("en-GB", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" }) + ")"; }
+function tick() { $("sdnow").textContent = sdOf(Date.now()); }
+tick(); setInterval(tick, 1000);
+
+/* ---------- fetch with a time limit; NIP-05; LNURL ---------- */
+function tfetch(url, opt, ms) {
+  opt = opt || {}; ms = ms || 8000;
+  var c = new AbortController(), t = setTimeout(function () { c.abort(); }, ms); opt.signal = c.signal; opt.referrerPolicy = "no-referrer";
+  return fetch(url, opt).catch(function (e) { clearTimeout(t); throw e; });
+}
+var memo = {};
+function once(k, f) { return memo[k] || (memo[k] = f()); }
+function nip05Check(addr, pub) { return once("n5|" + addr + "|" + pub, function () { return nip05Fetch(addr, pub); }); }
+function nip05Fetch(addr, pub) {
+  var m = /^([a-z0-9._-]+)@([a-z0-9.-]+\.[a-z]{2,})$/i.exec(String(addr || "").trim());
+  if (!m) return Promise.resolve({ state: "bad", msg: "no valid NIP-05 on the profile" });
+  return tfetch("https://" + m[2] + "/.well-known/nostr.json?name=" + encodeURIComponent(m[1].toLowerCase()), { cache: "no-store" })
+    .then(function (r) { return r.json(); }).then(function (j) {
+      var got = j && j.names && j.names[m[1].toLowerCase()];
+      return got === pub ? { state: "ok", msg: addr + " ✓" } : { state: "bad", msg: addr + " does not point to this npub" };
+    }).catch(function () { return { state: "warn", msg: addr + " unreachable from the browser (down or no CORS): check by hand" }; });
+}
+function lnurlp(addr) {
+  var m = /^([a-z0-9._+-]+)@([a-z0-9.-]+\.[a-z]{2,})$/i.exec(String(addr || "").trim());
+  if (!m) return Promise.reject(Error("not a Lightning address"));
+  return tfetch("https://" + m[2] + "/.well-known/lnurlp/" + encodeURIComponent(m[1]), { cache: "no-store" }).then(function (r) { return r.json(); })
+    .then(function (j) { if (!j || j.tag !== "payRequest" || !safeUrl(j.callback)) throw Error("no LNURL-pay answer"); return j; });
+}
+function lnCheck(addr) { return once("ln|" + addr, function () { return lnFetch(addr); }); }
+function lnFetch(addr) {
+  return lnurlp(addr).then(function (j) {
+    var amt = AMOUNT * 1000, mn = +j.minSendable || 0, mx = +j.maxSendable || 0;
+    return amt >= mn && amt <= mx ? { state: "ok", msg: addr + " accepts " + AMOUNT.toLocaleString("en") + " sats" }
+      : { state: "bad", msg: addr + " takes only " + Math.ceil(mn / 1000).toLocaleString("en") + "–" + Math.floor(mx / 1000).toLocaleString("en") + " sats" };
+  }).catch(function (e) { return { state: "bad", msg: addr + ": " + e.message }; });
+}
+/* amount of a BOLT11 invoice in sats, from its human-readable part (mainnet only) */
+function bolt11Sats(pr) {
+  var m = /^lnbc(\d+)([munp]?)1[qpzry9x8gf2tvdw0s3jn54khce6mua7l]+$/.exec(String(pr || "").toLowerCase());
+  if (!m) return null;
+  var n = BigInt(m[1]), msat = { m: 100000000n, u: 100000n, n: 100n, p: 0n, "": 100000000000n }[m[2]];
+  if (m[2] === "p") { if (n % 10n) return null; msat = n / 10n; } else msat = n * msat;
+  return Number(msat) / 1000;
+}
+
+/* ---------- signer login (admin only) ---------- */
+var signer = null;
+function qrSvg(text, cell) { var q = qrcode(0, "M"); q.addData(text); q.make(); return q.createSvgTag({ cellSize: cell || 4, margin: 0, scalable: true }); }
+function busy(b) { ["login", "rlogin", "bconnect"].forEach(function (i) { $(i).disabled = b; }); }
+function loggedIn(s) {
+  if (s.pub !== ADMIN) { busy(false); if (s.close) s.close(); $("loginst").className = "st bad";
+    $("loginst").textContent = "That signer holds " + NL.npub(s.pub).slice(0, 18) + "…, not the Satis admin npub. Nothing was loaded."; return; }
+  signer = s; $("loginbox").style.display = "none"; $("ctl").style.display = "";
+  $("who").textContent = "Logged in as admin (" + (s.kind === "remote" ? "remote signer" : "signer extension") + ")";
+  fillRounds(); render();
+  loadFollows();
+}
+function loginFail(e) { busy(false); $("loginst").className = "st bad"; $("loginst").textContent = e.message; }
+$("login").addEventListener("click", function () { busy(true); $("loginst").className = "st"; $("loginst").textContent = "Asking your signer for your public key…"; NL.nip07().then(loggedIn).catch(loginFail); });
+var ncStarted = false;
+$("rlogin").addEventListener("click", function () {
+  $("bunkerrow").style.display = ""; if (ncStarted) return; ncStarted = true;
+  NL.nostrconnect(NC_RELAYS, "Satis admin", function (uri) { $("ncqr").innerHTML = qrSvg(uri); $("nclink").value = uri; },
+    function (url) { if (safeUrl(url)) { $("ncst").textContent = ""; add($("ncst"), ["Approve in your signer: ", h("a", { href: url, text: "approval page" })]); } })
+    .then(function (s) { busy(true); loggedIn(s); }).catch(function (e) { ncStarted = false; $("ncst").textContent = e.message; });
+});
+$("bconnect").addEventListener("click", function () {
+  busy(true); $("loginst").className = "st"; $("loginst").textContent = "Connecting to your remote signer… approve the request there.";
+  NL.nip46($("bunker").value, function (url) { if (safeUrl(url)) { $("loginst").textContent = ""; add($("loginst"), ["Approve in your signer: ", h("a", { href: url, text: "approval page" }), ", then come back."]); } })
+    .then(loggedIn).catch(loginFail);
+});
+document.addEventListener("click", function (e) {
+  var b = e.target.closest && e.target.closest(".cp"); if (!b) return;
+  var i = b.previousElementSibling; i.select();
+  (navigator.clipboard ? navigator.clipboard.writeText(i.value) : Promise.reject()).catch(function () { document.execCommand("copy"); })
+    .then(function () { b.textContent = "Copied"; setTimeout(function () { b.textContent = "Copy"; }, 1500); });
+});
+
+/* ---------- decrypted cache (this browser only): wrap id -> 0 (not a Satis message) or the Satis item ---------- */
+function loadCache() { try { var c = JSON.parse(localStorage.getItem(CACHE_KEY)); if (c && c.v === 1 && c.wraps) return c; } catch (e) {} return { v: 1, wraps: {} }; }
+var cache = loadCache();
+function saveCache() { try { localStorage.setItem(CACHE_KEY, JSON.stringify(cache)); } catch (e) { $("progress").textContent += " (cache full, not saved)"; } }
+$("forget").addEventListener("click", function () { if (!confirm("Forget all decrypted messages in this browser? They can be loaded again from the relays.")) return;
+  localStorage.removeItem(CACHE_KEY); cache = { v: 1, wraps: {} }; render(); $("progress").textContent = "Cache cleared."; });
+
+/* ---------- loading: kind-1059 gift wraps to the admin, paged per relay ---------- */
+function progress(t, cls) { $("progress").className = "st " + (cls || ""); $("progress").textContent = t; }
+function pageRelay(u, since, seen, onPage) {
+  var until = null, n = 0;
+  function step(i) {
+    var f = { kinds: [1059], "#p": [ADMIN], since: since, limit: 500 }; if (until) f.until = until;
+    return NL.req([u], f, 9000, signer).then(function (evs) {
+      var fresh = 0, oldest = Infinity;
+      evs.forEach(function (e) { if (e.created_at < oldest) oldest = e.created_at; if (!seen[e.id]) { seen[e.id] = e; fresh++; n++; } });
+      onPage();
+      if (evs.length < 50 || !fresh || i >= 20) return n;
+      until = oldest; return step(i + 1);
+    });
+  }
+  return step(0).catch(function () { return n; });
+}
+function pool(list, k, fn) {
+  var i = 0, out = [];
+  function next() { if (i >= list.length) return Promise.resolve(); var j = i++; return fn(list[j], j).then(function (r) { out[j] = r; }, function () { out[j] = null; }).then(next); }
+  var w = []; for (var t = 0; t < Math.min(k, list.length); t++) w.push(next());
+  return Promise.all(w).then(function () { return out; });
+}
+function parseItem(o) {
+  var r = o.rumor; if (!r || r.kind !== 14) return 0;
+  var tag = (r.tags || []).filter(function (t) { return t[0] === "satis" && typeof t[1] === "string"; })[0]; if (!tag) return 0;
+  var m; try { m = JSON.parse(tag[1]); } catch (e) { return 0; }
+  if (!m || typeof m !== "object" || typeof m.type !== "string" || m.type.indexOf("satis/") !== 0) return 0;
+  var to = (r.tags.filter(function (t) { return t[0] === "p"; })[0] || [])[1] || null;
+  return { from: o.from, at: r.created_at, to: to, msg: m, text: String(r.content || "").slice(0, 20000) };
+}
+$("load").addEventListener("click", function () {
+  var btn = $("load"); btn.disabled = true;
+  var rid = $("rsel").value, since = LAUNCH;
+  if (rid && rid !== "all") { since = Math.max(LAUNCH, Math.floor(Date.UTC(+rid.slice(0, 4), +rid.slice(5, 7) - 2, 18) / 1000)); }
+  progress("Finding your DM inbox relays…");
+  NL.inboxRelays(ADMIN, LOOKUP, INBOX_FALLBACK).then(function (inbox) {
+    var relays = inbox.slice(); INBOX_FALLBACK.forEach(function (u) { if (relays.indexOf(u) < 0) relays.push(u); });
+    var seen = {};
+    progress("Fetching gift wraps from " + relays.map(function (u) { return u.replace("wss://", ""); }).join(", ") + "…");
+    return Promise.all(relays.map(function (u) { return pageRelay(u, since, seen, function () { progress("Fetched " + Object.keys(seen).length + " gift wraps…"); }); }))
+      .then(function () {
+        var wraps = Object.keys(seen).map(function (k) { return seen[k]; }).filter(function (w) { return !(w.id in cache.wraps); });
+        var total = Object.keys(seen).length, done = 0, found = 0, failed = 0;
+        progress(total + " gift wraps, " + wraps.length + " new to decrypt" + (wraps.length ? " (your signer may ask to allow decryption)" : "") + "…");
+        return pool(wraps, signer.kind === "remote" ? 3 : 6, function (w) {
+          return NL.unwrap(w, signer).then(function (o) { var it = parseItem(o); cache.wraps[w.id] = it; if (it) found++; },
+            function () { cache.wraps[w.id] = 0; failed++; })
+            .then(function () { done++; if (done % 5 === 0 || done === wraps.length) progress("Decrypted " + done + " / " + wraps.length + " · Satis messages: " + found + (failed ? " · unreadable: " + failed : "")); });
+        }).then(function () {
+          saveCache();
+          progress("Done: " + total + " gift wraps on the relays, " + wraps.length + " decrypted now (" + found + " new Satis messages" + (failed ? ", " + failed + " unreadable" : "") + ").", "ok");
+          fillRounds(); render();
+        });
+      });
+  }).catch(function (e) { progress("Loading failed: " + e.message, "bad"); }).then(function () { btn.disabled = false; });
+});
+
+/* ---------- model ---------- */
+function items() { return Object.keys(cache.wraps).map(function (k) { return cache.wraps[k]; }).filter(Boolean).concat(local); }
+var local = [];   /* decisions sent in this session, until they come back from the relays */
+function model() {
+  var apps = {}, vouches = {}, teams = {}, decisions = {}, paid = {}, seenTxt = {};
+  items().forEach(function (it) {
+    var m = it.msg, key;
+    if (m.type === "satis/application") {
+      if (!ID16.test(m.id || "") || !RID.test(m.round || "") || !H64.test(it.from)) return;
+      key = it.from + ":" + m.id; if (!apps[key] || apps[key].at < it.at) apps[key] = { key: key, from: it.from, at: it.at, m: m, text: it.text };
+    } else if (m.type === "satis/vouch" || m.type === "satis/team") {
+      if (!H64.test(m.applicant || "") || !ID16.test(m.app || "") || !H64.test(it.from)) return;
+      key = m.applicant + ":" + m.app; var bag = m.type === "satis/vouch" ? vouches : teams; bag[key] = bag[key] || {};
+      if (!bag[key][it.from] || bag[key][it.from].at < it.at) bag[key][it.from] = { from: it.from, at: it.at, m: m };
+    } else if ((m.type === "satis/decision" || m.type === "satis/paid") && it.from === ADMIN) {
+      if (!H64.test(m.applicant || "") || !ID16.test(m.app || "")) return;
+      key = m.applicant + ":" + m.app; var b2 = m.type === "satis/decision" ? decisions : paid;
+      if (!b2[key] || b2[key].at <= it.at) b2[key] = { at: it.at, m: m };
+    }
+  });
+  return { apps: apps, vouches: vouches, teams: teams, decisions: decisions, paid: paid };
+}
+function fillRounds() {
+  var sel = $("rsel"), cur = sel.value, ids = {}, M = model();
+  Object.keys(M.apps).forEach(function (k) { ids[M.apps[k].m.round] = 1; });
+  var now = Date.now(), open = roundAt(now).id; ids[open] = 1;
+  /* the round that was open last month is the one to decide until its month ends */
+  var prevMs = roundOf(open).close - 40 * 86400000, prev = roundAt(prevMs).id; if (prevMs >= LAUNCH * 1000) ids[prev] = 1;
+  var list = Object.keys(ids).sort().reverse(); sel.textContent = "";
+  list.forEach(function (id) { sel.appendChild(h("option", { value: id, text: roundOf(id).name + (id === open ? " · open" : now <= roundOf(id).decide ? " · selection" : " · closed") })); });
+  sel.appendChild(h("option", { value: "all", text: "All rounds" }));
+  sel.value = cur && (ids[cur] || cur === "all") ? cur : list.filter(function (id) { return Object.keys(M.apps).some(function (k) { return M.apps[k].m.round === id; }); })[0] || open;
+}
+$("rsel").addEventListener("change", render);
+
+/* ---------- people: profiles, web of trust, account age (cached for the session) ---------- */
+var profiles = {}, profWait = {}, follows = null, wot = {}, ages = {};
+function verified(evs, kind) { var best = {}; evs.forEach(function (e) { if (e.kind === kind && NL.evOK(e) && (!best[e.pubkey] || best[e.pubkey].created_at < e.created_at)) best[e.pubkey] = e; }); return best; }
+function loadProfiles(pks) {
+  var need = pks.filter(function (p) { return !(p in profiles) && !profWait[p]; }); if (!need.length) return Promise.resolve();
+  need.forEach(function (p) { profWait[p] = 1; });
+  return NL.req(PROFILE_RELAYS, { kinds: [0], authors: need }, 6000).then(function (evs) {
+    var best = verified(evs, 0);
+    need.forEach(function (p) { var e = best[p], c = {}; if (e) { try { c = JSON.parse(e.content) || {}; } catch (x) {} c._tags = e.tags || []; } profiles[p] = e ? c : null; delete profWait[p]; });
+  });
+}
+function name(p) { var c = profiles[p]; return (c && (c.display_name || c.name)) ? clip(c.display_name || c.name, 60) : NL.npub(p).slice(0, 16) + "…"; }
+function loadFollows() {
+  return NL.req(WOT_RELAYS.concat(["wss://nostr.ln.ruxit.tech"]), { kinds: [3], authors: [ADMIN] }, 6000).then(function (evs) {
+    var e = verified(evs, 3)[ADMIN];
+    follows = {}; if (e) e.tags.forEach(function (t) { if (t[0] === "p" && H64.test(t[1] || "")) follows[t[1]] = 1; });
+    render();
+  });
+}
+/* how many of the admin's follows follow pk: one REQ per 150 follows on WOT_RELAYS, for all candidates at once */
+function loadWot(pks) {
+  if (!follows) return Promise.resolve();
+  var need = pks.filter(function (p) { return !(p in wot) && p !== ADMIN; }); if (!need.length) return Promise.resolve();
+  need.forEach(function (p) { wot[p] = null; });
+  var f1 = Object.keys(follows), chunks = []; for (var i = 0; i < f1.length; i += 150) chunks.push(f1.slice(i, i + 150));
+  var by = {}; need.forEach(function (p) { by[p] = {}; });
+  return pool(chunks, 2, function (ch) {
+    return NL.req(WOT_RELAYS, { kinds: [3], authors: ch, "#p": need }, 9000).then(function (evs) {
+      var best = verified(evs, 3);
+      Object.keys(best).forEach(function (a) { best[a].tags.forEach(function (t) { if (t[0] === "p" && by[t[1]]) by[t[1]][a] = 1; }); });
+    });
+  }).then(function () { need.forEach(function (p) { wot[p] = Object.keys(by[p]).length; }); });
+}
+function wotPill(p) {
+  if (p === ADMIN) return pill("you", "cy");
+  if (!follows) return pill("web of trust: loading", "");
+  var n = wot[p], you = !!follows[p];
+  if (n == null) return pill(you ? "you follow" : "web of trust: …", you ? "ok" : "");
+  if (you) return pill("you follow · " + n + " of your follows", "ok");
+  return n ? pill(n + " of your follows follow", n >= 3 ? "ok" : "warn") : pill("not in your network", "bad");
+}
+var AGE_STEPS = [[1095, "> 3 years"], [730, "> 2 years"], [365, "> 1 year"], [180, "> 6 months"], [90, "> 3 months"], [30, "> 1 month"]];
+function loadAge(p) {
+  if (p in ages) return Promise.resolve(); ages[p] = null;
+  var now = NL.now();
+  function step(i) {
+    if (i >= AGE_STEPS.length) { ages[p] = "< 1 month (oldest note found)"; return Promise.resolve(); }
+    return NL.req(AGE_RELAYS, { authors: [p], until: now - AGE_STEPS[i][0] * 86400, limit: 1 }, 4500).then(function (evs) {
+      if (evs.some(function (e) { return e.pubkey === p && NL.evOK(e, p); })) { ages[p] = AGE_STEPS[i][1]; return; }
+      return step(i + 1);
+    });
+  }
+  return step(0);
+}
+function agePill(p) { var a = ages[p]; return a == null ? pill("age: …", "") : pill("active " + a, /year/.test(a) ? "ok" : /month/.test(a) && !/< 1/.test(a) ? "warn" : "bad"); }
+function personRow(p, extra) {
+  var c = profiles[p], nip = h("span", { class: "st" }), img = c && safeUrl(c.picture) ? h("img", { src: c.picture, alt: "" }) : h("img", { alt: "" });
+  var row = h("div", { class: "who" }, img, h("div", null,
+    h("div", { class: "nm" }, name(p), " ", h("a", { href: "https://njump.me/" + NL.npub(p), class: "note", text: NL.npub(p).slice(0, 20) + "…" })),
+    h("div", null, wotPill(p), agePill(p), nip), extra || null));
+  if (c && c.nip05) nip05Check(c.nip05, p).then(function (r) { nip.className = "st " + r.state; nip.textContent = "NIP-05 now: " + r.msg; });
+  else nip.textContent = c === undefined ? "" : "no NIP-05 on the profile now";
+  return row;
+}
+function githubLogin(p) { var c = profiles[p]; if (!c || !c._tags) return null; var t = c._tags.filter(function (x) { return x[0] === "i" && /^github:[\w-]+$/.test(x[1] || ""); })[0]; return t ? t[1].slice(7) : null; }
+var ghCache = {};
+function githubInfo(link, login) {
+  var m = /^https:\/\/github\.com\/([\w.-]+)\/([\w.-]+?)(?:\.git)?\/?$/.exec(String(link || "")); if (!m) return null;
+  var k = m[1] + "/" + m[2] + "|" + (login || ""); if (ghCache[k]) return ghCache[k];
+  ghCache[k] = tfetch("https://api.github.com/repos/" + m[1] + "/" + m[2], { headers: { Accept: "application/vnd.github+json" } }).then(function (r) { if (!r.ok) throw Error("HTTP " + r.status); return r.json(); })
+    .then(function (j) {
+      var s = "★ " + j.stargazers_count + " · last push " + cal(Date.parse(j.pushed_at)) + (j.archived ? " · ARCHIVED" : "") + (j.fork ? " · fork" : "");
+      if (!login) return s + " · applicant has no GitHub identity (NIP-39) on the profile";
+      return tfetch("https://api.github.com/repos/" + m[1] + "/" + m[2] + "/commits?author=" + encodeURIComponent(login) + "&per_page=100").then(function (r) { return r.ok ? r.json() : []; })
+        .then(function (c) { return s + " · commits by " + login + " (NIP-39): " + (c.length >= 100 ? "100+" : c.length); });
+    }).catch(function (e) { return "GitHub: " + e.message; });
+  return ghCache[k];
+}
+
+/* ---------- proof re-check (same rule as the form: the project names the npub) ---------- */
+function proofCheck(where, pub) {
+  var v = String(where || "").trim();
+  if (/^[^@\s\/]+@[^@\s\/]+\.[a-z]{2,}$/i.test(v)) return nip05Check(v, pub);
+  if (!safeUrl(v)) return Promise.resolve({ state: "bad", msg: "not an https link or NIP-05 address" });
+  var url = v, gh = /^https:\/\/github\.com\/([\w.-]+)\/([\w.-]+?)(?:\.git)?\/?$/.exec(v);
+  if (gh) url = "https://api.github.com/repos/" + gh[1] + "/" + gh[2] + "/readme";
+  return tfetch(url, { cache: "no-store", headers: gh ? { Accept: "application/vnd.github.raw" } : {} }).then(function (r) { if (!r.ok) throw Error("HTTP " + r.status); return r.text(); })
+    .then(function (t) { return t.indexOf(NL.npub(pub)) >= 0 || t.indexOf(pub) >= 0 ? { state: "ok", msg: "npub found there ✓" } : { state: "bad", msg: "npub not found on that page" }; })
+    .catch(function () { return { state: "warn", msg: "can't check from the browser (no CORS): open the link" }; });
+}
+
+/* ---------- render ---------- */
+function statusOf(M, a) {
+  var p = M.paid[a.key], d = M.decisions[a.key];
+  if (p) return { s: "paid", at: p.at, d: d }; if (d) return { s: d.m.decision === "selected" ? "selected" : "rejected", at: d.at, d: d }; return { s: "open" };
+}
+var later = false;
+function busyCard() { return !!document.querySelector("#list .actions textarea, #list .actions .qr"); }
+function render() {
+  if (!signer) return;
+  if (busyCard()) { later = true; return; }
+  later = false;
+  var list = $("list"); list.textContent = "";
+  var M = model(), rid = $("rsel").value;
+  var apps = Object.keys(M.apps).map(function (k) { return M.apps[k]; }).filter(function (a) { return rid === "all" || a.m.round === rid; })
+    .sort(function (x, y) { return x.at - y.at; });
+  var pks = {}; apps.forEach(function (a) {
+    pks[a.from] = 1; Object.keys(M.vouches[a.key] || {}).forEach(function (v) { pks[v] = 1; });
+    (a.m.team || []).forEach(function (n) { var x = NL.npubHex(n); if (x) pks[x] = 1; });
+  });
+  var all = Object.keys(pks), cnt = { open: 0, selected: 0, rejected: 0, paid: 0 };
+  apps.forEach(function (a) { cnt[statusOf(M, a).s]++; });
+  var sum = $("sum"); sum.textContent = "";
+  if (rid !== "all") { var r = roundOf(rid); add(sum, [h("span", null, "Round ", h("b", { text: r.name })), h("span", null, "applications until ", h("b", { text: sdOf(r.close) }), " (" + cal(r.close) + ")"),
+    h("span", null, "selection by ", h("b", { text: sdOf(r.decide) }), " (" + cal(r.decide) + ")")]); }
+  add(sum, h("span", null, h("b", { text: String(apps.length) }), " applications · " + cnt.open + " open · " + cnt.selected + " selected · " + cnt.paid + " paid · " + cnt.rejected + " rejected"));
+  if (!apps.length) { list.appendChild(h("section", { class: "glass" }, h("p", { class: "note", text: Object.keys(cache.wraps).length ? "No applications in this round." : "Press “Load messages” to fetch and decrypt your Nostr DMs." }))); return; }
+  var perNpub = {}; apps.forEach(function (a) { perNpub[a.from + a.m.round] = (perNpub[a.from + a.m.round] || 0) + 1; });
+  var box = h("section", { class: "glass" }); list.appendChild(box);
+  apps.forEach(function (a) { box.appendChild(card(M, a, perNpub[a.from + a.m.round] > 1)); });
+  var again = function () { render(); };
+  var pending = all.filter(function (p) { return !(p in profiles); });
+  if (pending.length) loadProfiles(all).then(again);
+  else {
+    var w = all.filter(function (p) { return !(p in wot); }), g = all.filter(function (p) { return !(p in ages); });
+    if (follows && w.length) loadWot(all).then(again);
+    if (g.length) pool(g, 2, loadAge).then(again);
+  }
+}
+function card(M, a, dup) {
+  var m = a.m, st = statusOf(M, a), ref = m.reference || {}, proof = m.proof || {};
+  var c = h("div", { class: "card " + st.s });
+  var badges = [pill(st.s === "open" ? "open" : st.s, st.s === "paid" ? "ok" : st.s === "selected" ? "warn" : st.s === "rejected" ? "bad" : "cy"),
+    pill("via " + (m.via === "mesh" || m.via === "nsite" ? m.via : "other"), m.via === "mesh" ? "or" : m.via === "nsite" ? "cy" : ""),
+    dup ? pill("more than one application from this npub", "bad") : null,
+    pill("NIP-05 at sending: " + (m.nip05_state || (m.nip05_ok ? "ok" : "bad")), m.nip05_state === "ok" || (!m.nip05_state && m.nip05_ok) ? "ok" : m.nip05_state === "unchecked" ? "warn" : "bad")];
+  add(c, [h("div", { class: "row" }, h("h3", { text: clip(m.project || "(no project name)", 120) })), h("div", { style: "margin-top:6px" }, badges),
+    personRow(a.from, h("div", { class: "note", text: "sent " + when(a.at) + " · round " + m.round }))]);
+  var g = h("div", { class: "grid" });
+  function kv(k, v) { add(g, [h("div", { class: "k", text: k }), h("div", null, v)]); }
+  var refLink = safeUrl(ref.link) ? h("a", { href: ref.link, text: clip(ref.link, 90) }) : h("span", { class: "txt", text: clip(ref.link || "—", 200) });
+  var gh = githubInfo(ref.link, githubLogin(a.from)), ghEl = gh ? h("div", { class: "note", text: "GitHub: …" }) : null;
+  if (gh) gh.then(function (t) { ghEl.textContent = t; });
+  kv("Reference", [h("span", { class: "pill", text: clip(ref.type || "?", 30) }), refLink, ghEl]);
+  kv("Role", h("span", { class: "txt", text: clip(ref.role || "—", 500) }));
+  kv("Project", h("div", { class: "txt", text: clip(m.description || "—", 6000) }));
+  kv("Why me", h("div", { class: "txt", text: clip(m.why || "—", 4000) }));
+  /* proof */
+  var pr = h("div");
+  if (proof.type === "link") {
+    var res = h("span", { class: "st" }), where = String(proof.where || "");
+    add(pr, [h("div", null, "Project names the npub at ", safeUrl(where) ? h("a", { href: where, text: clip(where, 90) }) : h("span", { class: "txt", text: clip(where, 120) }),
+      " · at sending: ", pill(proof.checked === true ? "found" : proof.checked === false ? "not found" : "not checkable", proof.checked === true ? "ok" : proof.checked === false ? "bad" : "warn")),
+      h("div", { class: "row", style: "margin-top:4px" }, h("button", { class: "small", type: "button", text: "Check again", on: { click: function () { res.className = "st"; res.textContent = "checking…"; proofCheck(where, a.from).then(function (r) { res.className = "st " + r.state; res.textContent = r.msg; }); } } }), res)]);
+  } else if (proof.type === "other") add(pr, h("div", { class: "txt", text: "Other: " + clip(proof.note || "", 2000) }));
+  else add(pr, h("div", null, "Vouches (see below)"));
+  var vs = M.vouches[a.key] || {}, vk = Object.keys(vs), teamHex = (m.team || []).map(NL.npubHex).filter(Boolean);
+  vk.forEach(function (v) {
+    var x = vs[v], why = v === a.from ? "applicant's own npub" : teamHex.indexOf(v) >= 0 ? "on the team" : null;
+    add(pr, h("div", { class: "sub" }, personRow(v, h("div", null, why ? pill("doesn't count: " + why, "bad") : null,
+      h("span", { class: "note", text: "vouched " + when(x.at) + " · NIP-05 at sending: " + (x.m.nip05_state || "?") }))),
+      x.m.note ? h("div", { class: "txt", style: "margin-top:6px", text: clip(x.m.note, 1500) }) : null));
+  });
+  if (proof.type === "vouch" && !vk.length) add(pr, h("div", { class: "st warn", text: "No vouch received yet." }));
+  kv("Proof", pr);
+  /* team */
+  if (teamHex.length) {
+    var tm = M.teams[a.key] || {}, tb = h("div");
+    teamHex.forEach(function (t) { add(tb, h("div", { class: "sub" }, personRow(t, h("div", null, tm[t] ? pill("confirmed " + when(tm[t].at), "ok") : pill("not confirmed yet", "warn"),
+      tm[t] && tm[t].m.note ? h("span", { class: "txt", text: " " + clip(tm[t].m.note, 300) }) : null)))); });
+    kv("Team", tb);
+  }
+  var lnEl = h("span", { class: "st", text: "checking…" }); lnCheck(m.lightning_address).then(function (r) { lnEl.className = "st " + r.state; lnEl.textContent = r.msg; });
+  kv("Lightning", [h("span", { class: "mono", text: clip(m.lightning_address || "—", 120) }), " ", lnEl]);
+  add(c, g);
+  c.appendChild(actions(M, a, st, teamHex));
+  return c;
+}
+
+/* ---------- decisions (NIP-17 from the admin npub) and payment ---------- */
+function defaultText(kind, a, who) {
+  var n = profiles[a.from] && (profiles[a.from].display_name || profiles[a.from].name) || "there", r = roundOf(a.m.round), p = clip(a.m.project, 80);
+  if (kind === "selected") return "Hi " + n + ",\n\nyour Satis application “" + p + "” was selected for " + r.name + ". 200,000 sats will go to " + a.m.lightning_address + " in the next days.\n\nThank you for what you do.\n\nA Rux";
+  if (kind === "rejected") return "Hi " + n + ",\n\nthank you for applying to Satis with “" + p + "” (" + r.name + "). It wasn't selected this time. You're welcome to apply again in a later round.\n\nA Rux";
+  return "Hi " + n + ",\n\nthe 200,000 sats for “" + p + "” (Satis, " + r.name + ") were sent to " + a.m.lightning_address + ". Enjoy, and keep going.\n\nA Rux";
+}
+function actions(M, a, st, teamHex) {
+  var box = h("div", { class: "actions" }), out = h("div"), stl = h("p", { class: "st" });
+  var tm = M.teams[a.key] || {}, recips = [a.from].concat(teamHex.filter(function (t) { return tm[t]; }));
+  if (st.d) add(box, h("p", { class: "note", text: "Decision " + st.d.m.decision + " sent " + when(st.d.at) + (M.paid[a.key] ? " · paid " + when(M.paid[a.key].at) + " (" + (M.paid[a.key].m.notified ? "they were told" : "silent note") + ")" : "") }));
+  function composer(kind) {
+    out.textContent = "";
+    var ta = h("textarea"); ta.value = defaultText(kind, a);
+    var notify = kind === "paid" ? h("input", { type: "checkbox", checked: "checked" }) : null;
+    var send = h("button", { type: "button", class: kind === "rejected" ? "red" : "gold", text: kind === "paid" ? "Record as paid" : "Send " + (kind === "selected" ? "selection" : "rejection") });
+    add(out, [h("p", { class: "note", text: kind === "paid" ? "Records the payment as an encrypted note to yourself; with the box ticked the text also goes to the applicant" + (recips.length > 1 ? " and the confirmed team" : "") + "."
+      : "Encrypted NIP-17 message from your npub to " + recips.map(name).join(", ") + " (a copy stays in your DMs, which is how this page remembers the decision)." }), ta,
+      notify ? h("label", { class: "note" }, notify, " also send it to them") : null,
+      h("div", { class: "row", style: "margin-top:8px" }, send, h("button", { type: "button", class: "small", text: "Cancel", on: { click: function () { out.textContent = ""; if (later) render(); } } })), stl]);
+    send.addEventListener("click", function () {
+      send.disabled = true; stl.className = "st"; stl.textContent = "Encrypting and sending… approve in your signer.";
+      var tell = kind !== "paid" || notify.checked;
+      var meta = kind === "paid" ? { type: "satis/paid", v: 1, round: a.m.round, app: a.m.id, applicant: a.from, sats: AMOUNT, to: a.m.lightning_address, notified: tell, paid_at: NL.now() }
+        : { type: "satis/decision", v: 1, round: a.m.round, app: a.m.id, applicant: a.from, decision: kind };
+      var tags = [["subject", "Satis " + roundOf(a.m.round).name], ["satis", JSON.stringify(meta)]];
+      var targets = tell ? recips : [ADMIN], results = [];
+      var chain = Promise.resolve();
+      targets.forEach(function (t) { chain = chain.then(function () { return NL.sendDM(signer, t, ta.value, tags, LOOKUP, INBOX_FALLBACK).then(function (r) { results.push(name(t) + ": " + r.ok + " relay(s)"); }); }); });
+      chain.then(function () {
+        local.push({ from: ADMIN, at: NL.now(), to: targets[0], msg: meta, text: ta.value });
+        stl.className = "st ok"; stl.textContent = "Sent · " + results.join(" · ");
+        setTimeout(function () { out.textContent = ""; render(); }, 1500);
+      }).catch(function (e) { send.disabled = false; stl.className = "st bad"; stl.textContent = "Not sent: " + e.message + (results.length ? " (already sent: " + results.join(", ") + ")" : ""); });
+    });
+  }
+  function payBox() {
+    out.textContent = ""; var ps = h("p", { class: "st", text: "Asking " + a.m.lightning_address + " for an invoice of " + AMOUNT.toLocaleString("en") + " sats…" }); add(out, ps);
+    lnurlp(a.m.lightning_address).then(function (j) {
+      var amt = AMOUNT * 1000; if (amt < (+j.minSendable || 0) || amt > (+j.maxSendable || 0)) throw Error("the address doesn't take " + AMOUNT.toLocaleString("en") + " sats in one payment");
+      var u = new URL(j.callback); u.searchParams.set("amount", String(amt));
+      var cmt = "Satis " + roundOf(a.m.round).name; if (+j.commentAllowed > 0) u.searchParams.set("comment", cmt.slice(0, +j.commentAllowed));
+      return tfetch(u.toString(), { cache: "no-store" }).then(function (r) { return r.json(); });
+    }).then(function (j) {
+      if (!j || j.status === "ERROR" || typeof j.pr !== "string") throw Error((j && j.reason) || "no invoice in the answer");
+      var sats = bolt11Sats(j.pr);
+      if (sats !== AMOUNT) throw Error("the invoice is for " + (sats == null ? "an unreadable amount" : sats.toLocaleString("en") + " sats") + ", not " + AMOUNT.toLocaleString("en") + ". Don't pay it.");
+      out.textContent = "";
+      var q = h("div", { class: "qr" }); q.innerHTML = qrSvg("lightning:" + j.pr, 5);
+      add(out, [h("p", { class: "st ok", text: "Invoice for " + AMOUNT.toLocaleString("en") + " sats to " + a.m.lightning_address + " (amount checked). Scan with ZEUS:" }), q,
+        h("div", { class: "share" }, h("input", { readonly: "readonly", value: j.pr }), h("button", { type: "button", class: "cp small", text: "Copy" })),
+        h("p", { class: "note", text: "Before paying, a free probe from the node shows whether the wallet can receive it. After paying, record it here." }),
+        h("button", { type: "button", class: "gold", text: "Paid: record it", on: { click: function () { composer("paid"); } } })]);
+    }).catch(function (e) { ps.className = "st bad"; ps.textContent = "No invoice: " + e.message; });
+  }
+  var row = h("div", { class: "row" });
+  if (st.s === "open") add(row, [h("button", { type: "button", class: "gold", text: "Select…", on: { click: function () { composer("selected"); } } }),
+    h("button", { type: "button", class: "red", text: "Reject…", on: { click: function () { composer("rejected"); } } })]);
+  if (st.s === "selected") add(row, [h("button", { type: "button", class: "gold", text: "Pay (invoice QR)", on: { click: payBox } }),
+    h("button", { type: "button", class: "small", text: "Already paid: record it", on: { click: function () { composer("paid"); } } })]);
+  if (st.s === "rejected") add(row, h("button", { type: "button", class: "small", text: "Change to selected…", on: { click: function () { composer("selected"); } } }));
+  add(box, [row, out]);
+  return box;
+}
+fillRounds();
+})();
+</script>
+</body>
+</html>

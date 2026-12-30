@@ -20,6 +20,14 @@ listed in a signed Nostr manifest, served by an nsite gateway). Applications ope
 - `build.sh` - `./build.sh` builds the full version into `dist/` (local preview),
   `./build.sh soon` the published "applications open soon" version into `dist-soon/`.
   Needs FTLC's wasm32-wasi compiler at `tools/ftlc-wasm32-wasi` (not in this repo).
+- `src/admin.html` - the admin page, run on the admin's own computer only (`./admin.sh` builds
+  `dist-admin/` and serves it on `127.0.0.1:8790`; it is never published). Log in with the admin's
+  signer; the page fetches the gift wraps sent to the admin, lets the signer decrypt them, and shows each round:
+  application, how it arrived (mesh, nsite, web), NIP-05 and Lightning address checked again live, vouches and team
+  confirmations, web-of-trust distance and account age, GitHub activity. Decisions and payments are sent as
+  NIP-17 messages from the admin's npub, with a copy to the admin, which is how the page remembers them.
+  The invoice comes from the winner's Lightning address and its amount is checked before the QR code is shown.
+  A strict Content-Security-Policy lets only the page's own scripts run (applicant text is untrusted).
 
 ## Plan
 
