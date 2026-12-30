@@ -394,12 +394,25 @@ function loadAge(p) {
   var now = NL.now();
   function step(i) {
     if (i >= AGE_STEPS.length) { ages[p] = "< 1 month (oldest note found)"; return Promise.resolve(); }
-    return NL.req(AGE_RELAYS, { authors: [p], until: now - AGE_STEPS[i][0] * 86400, limit: 1 }, 4500).then(function (evs) {
+    /* notes, reposts, reactions only: an old relay list or profile alone doesn't make an account active (seen 2026-12-30) */
+    return NL.req(AGE_RELAYS, { kinds: [1, 6, 7], authors: [p], until: now - AGE_STEPS[i][0] * 86400, limit: 1 }, 4500).then(function (evs) {
       if (evs.some(function (e) { return e.pubkey === p && NL.evOK(e, p); })) { ages[p] = AGE_STEPS[i][1]; return; }
       return step(i + 1);
     });
   }
   return step(0);
+}
+/* "check" badge: reasons to look twice before shortlisting (Satis is for people; rule on the public page).
+   Account younger than 3 months; no web-of-trust link unless a vouch comes from your network. Not sent from
+   the page has its own red badge. Shown only once the checks have loaded; it never decides anything. */
+function checkReasons(M, a) {
+  var p = a.from, r = [], age = ages[p];
+  if (age != null && !/year|6 months|3 months/.test(age)) r.push("account active less than 3 months");
+  if (follows && wot[p] === 0 && !follows[p]) {
+    var net = Object.keys(M.vouches[a.key] || {}).filter(function (v) { return follows[v] || wot[v] > 0; });
+    if (!net.length) r.push("no web-of-trust link and no vouch from your network");
+  }
+  return r;
 }
 function agePill(p) { var a = ages[p]; return a == null ? pill("age: …", "") : pill("active " + a, /year/.test(a) ? "ok" : /month/.test(a) && !/< 1/.test(a) ? "warn" : "bad"); }
 function personRow(p, extra) {
@@ -560,6 +573,7 @@ function card(M, a, dup) {
     m.via === "mesh" || m.via === "nsite" || m.via === "other" ? pill("via " + m.via, m.via === "mesh" ? "or" : m.via === "nsite" ? "cy" : "")
       : pill("not sent from the Satis page (via: " + (m.via == null || m.via === "" ? "none" : clip(m.via, 24)) + ")", "bad"),
     dup ? pill("more than one application from this npub", "bad") : null,
+    checkReasons(M, a).length ? pill("check: " + checkReasons(M, a).join(" · "), "warn") : null,
     starCount(M, a.key) ? pill("★ " + (REVIEWERS.length ? starCount(M, a.key) + " of " + (REVIEWERS.length + 1) + " shortlisted" : "shortlisted"), "warn") : null,
     pill("NIP-05 at sending: " + (m.nip05_state || (m.nip05_ok ? "ok" : "bad")), m.nip05_state === "ok" || (!m.nip05_state && m.nip05_ok) ? "ok" : m.nip05_state === "unchecked" ? "warn" : "bad")];
   add(c, [h("div", { class: "row" }, h("h3", { text: clip(m.project || "(no project name)", 120) })), h("div", { style: "margin-top:6px" }, badges),
