@@ -52,6 +52,7 @@ textarea{width:100%;min-height:110px;resize:vertical}
 .remote .qrs{background:#fff;padding:8px;border-radius:8px;width:200px}
 .remote .qrs svg{display:block;width:100%;height:auto}
 .share{display:flex;gap:8px;align-items:center;margin:8px 0}.share input{flex:1;font:12px var(--mono)}
+.rb{display:flex;gap:10px;align-items:center;margin:6px 0;cursor:pointer;color:var(--ice)}.rb input{margin:0;accent-color:var(--gold)}
 .sum{display:flex;flex-wrap:wrap;gap:18px;margin:8px 0 0;font-size:14px}.sum b{color:var(--ice);font-weight:500}
 </style>
 </head>
@@ -97,6 +98,8 @@ textarea{width:100%;min-height:110px;resize:vertical}
 "use strict";
 var ADMIN = "83794dfe51d2b27601897f8b735abef0afc1dd09515f97a5fe2032c1e46c6636";
 var AMOUNT = 200000;
+/* later: a jury. Their npubs (hex) go here; their shortlist votes arrive as NIP-17 to the admin and count like the admin's own. */
+var REVIEWERS = [];
 var LOOKUP = ["wss://relay.primal.net", "wss://purplepag.es", "wss://nos.lol", "wss://relay.btcforplebs.com", "wss://nostr.ln.ruxit.tech"];
 var INBOX_FALLBACK = ["wss://relay.primal.net", "wss://nos.lol", "wss://relay.damus.io"];
 var PROFILE_RELAYS = ["wss://relay.primal.net", "wss://purplepag.es", "wss://relay.damus.io", "wss://nostr.ln.ruxit.tech"];
@@ -289,7 +292,7 @@ $("load").addEventListener("click", function () {
 function items() { return Object.keys(cache.wraps).map(function (k) { return cache.wraps[k]; }).filter(Boolean).concat(local); }
 var local = [];   /* decisions sent in this session, until they come back from the relays */
 function model() {
-  var apps = {}, vouches = {}, teams = {}, decisions = {}, paid = {}, seenTxt = {};
+  var apps = {}, vouches = {}, teams = {}, decisions = {}, paid = {}, votes = {};
   items().forEach(function (it) {
     var m = it.msg, key;
     if (m.type === "satis/application") {
@@ -303,9 +306,13 @@ function model() {
       if (!H64.test(m.applicant || "") || !ID16.test(m.app || "")) return;
       key = m.applicant + ":" + m.app; var b2 = m.type === "satis/decision" ? decisions : paid;
       if (!b2[key] || b2[key].at <= it.at) b2[key] = { at: it.at, m: m };
+    } else if (m.type === "satis/vote" && (it.from === ADMIN || REVIEWERS.indexOf(it.from) >= 0)) {
+      if (!H64.test(m.applicant || "") || !ID16.test(m.app || "")) return;
+      key = m.applicant + ":" + m.app; votes[key] = votes[key] || {};
+      if (!votes[key][it.from] || votes[key][it.from].at <= it.at) votes[key][it.from] = { at: it.at, vote: m.vote };
     }
   });
-  return { apps: apps, vouches: vouches, teams: teams, decisions: decisions, paid: paid };
+  return { apps: apps, vouches: vouches, teams: teams, decisions: decisions, paid: paid, votes: votes };
 }
 function fillRounds() {
   var sel = $("rsel"), cur = sel.value, ids = {}, M = model();
@@ -418,6 +425,80 @@ function statusOf(M, a) {
 }
 var later = false;
 function busyCard() { return !!document.querySelector("#list .actions textarea, #list .actions .qr"); }
+function starCount(M, key) { var v = M.votes[key] || {}; return Object.keys(v).filter(function (k) { return v[k].vote === "star"; }).length; }
+function starredBy(M, key, who) { var v = M.votes[key] || {}; return !!(v[who] && v[who].vote === "star"); }
+function recipientsOf(M, a) { var tm = M.teams[a.key] || {}; return [a.from].concat((a.m.team || []).map(NL.npubHex).filter(function (t) { return t && tm[t]; })); }
+/* one NIP-17 message per recipient (applicant + confirmed team), each with a copy to the admin: that copy is the record */
+function sendMeta(M, a, meta, text, tell) {
+  var targets = tell ? recipientsOf(M, a) : [ADMIN], results = [], chain = Promise.resolve();
+  var tags = [["subject", "Satis " + roundOf(a.m.round).name], ["satis", JSON.stringify(meta)]];
+  targets.forEach(function (t) { chain = chain.then(function () { return NL.sendDM(signer, t, text, tags, LOOKUP, INBOX_FALLBACK).then(function (r) { results.push(name(t) + ": " + r.ok + " relay(s)"); }); }); });
+  return chain.then(function () { local.push({ from: ADMIN, at: NL.now(), to: targets[0], msg: meta, text: text }); return results; },
+    function (e) { e.partial = results; throw e; });
+}
+function decisionMeta(a, kind) { return { type: "satis/decision", v: 1, round: a.m.round, app: a.m.id, applicant: a.from, decision: kind }; }
+/* shortlist = a private vote: an encrypted note to yourself (later also from reviewers) */
+function vote(a, v, btn, el) {
+  btn.disabled = true; el.className = "st"; el.textContent = "Saving as a private note to yourself…";
+  var meta = { type: "satis/vote", v: 1, round: a.m.round, app: a.m.id, applicant: a.from, vote: v };
+  NL.sendDM(signer, ADMIN, (v === "star" ? "Satis shortlist ★ " : "Satis shortlist removed: ") + clip(a.m.project, 80), [["satis", JSON.stringify(meta)]], LOOKUP, INBOX_FALLBACK)
+    .then(function () { local.push({ from: ADMIN, at: NL.now(), to: ADMIN, msg: meta, text: "" }); render(); })
+    .catch(function (e) { btn.disabled = false; el.className = "st bad"; el.textContent = "Not saved: " + e.message; });
+}
+var REJECT_TEMPLATE = "Hi {name},\n\nthank you for applying to Satis with “{project}” ({round}). It wasn't selected this time. You're welcome to apply again in a later round.\n\nA Rux";
+function fill(t, a) { var n = profiles[a.from] && (profiles[a.from].display_name || profiles[a.from].name) || "there";
+  return t.split("{name}").join(n).split("{project}").join(clip(a.m.project, 80)).split("{round}").join(roundOf(a.m.round).name); }
+/* results of one round: pick the winner (after applications close), then everyone gets the answer in one go */
+function resultsPanel(M, rid, apps) {
+  var r = roundOf(rid), locked = Date.now() <= r.close, p = h("section", { class: "glass" }, h("h2", { text: "Results · " + r.name }));
+  var open = apps.filter(function (a) { return statusOf(M, a).s === "open"; });
+  var won = apps.filter(function (a) { var x = statusOf(M, a).s; return x === "selected" || x === "paid"; })[0];
+  var short = open.filter(function (a) { return starCount(M, a.key) > 0; });
+  if (won) add(p, h("p", null, "Winner: ", h("b", { text: clip(won.m.project, 80) }), " (" + name(won.from) + ") · " + statusOf(M, won).s + "."));
+  add(p, h("p", { class: "note", text: short.length + " shortlisted · " + open.length + " without an answer yet" +
+    (locked ? " · applications are open until " + sdOf(r.close) + " (" + cal(r.close) + "): results can be sent after that" : " · selection by " + sdOf(r.decide) + " (" + cal(r.decide) + ")") }));
+  if (!open.length) return p;
+  var area = h("div", { class: "actions" }), st = h("p", { class: "st" });
+  var prep = h("button", { type: "button", class: locked ? "small" : "gold", text: won ? "Answer the others…" : locked ? "Prepare results early…" : "Prepare results…" });
+  prep.addEventListener("click", function () {
+    area.textContent = ""; var pick = null, wt = h("textarea"), rt = h("textarea"); rt.value = REJECT_TEMPLATE;
+    if (!won) {
+      var cands = open.slice().sort(function (x, y) { return starCount(M, y.key) - starCount(M, x.key) || x.at - y.at; });
+      add(area, h("p", { class: "note", text: "Winner (shortlisted first):" }));
+      cands.forEach(function (a) {
+        var rb = h("input", { type: "radio", name: "winner_" + rid, value: a.key });
+        rb.addEventListener("change", function () { pick = a; wt.value = defaultText("selected", a); });
+        add(area, h("label", { class: "rb" }, rb, (starCount(M, a.key) ? "★ " : "") + clip(a.m.project, 80) + " · " + name(a.from)));
+      });
+      add(area, [h("p", { class: "note", text: "Message to the winner (and their confirmed team):" }), wt]);
+    }
+    add(area, [h("p", { class: "note", text: "Message to everyone else ({name}, {project}, {round} are filled in per application):" }), rt]);
+    var send = h("button", { type: "button", class: "gold", text: "Send results…" });
+    add(area, [h("div", { class: "row", style: "margin-top:8px" }, send, h("button", { type: "button", class: "small", text: "Cancel", on: { click: function () { area.textContent = ""; area.appendChild(prep); if (later) render(); } } })), st]);
+    send.addEventListener("click", function () {
+      if (!won && !pick) { st.className = "st bad"; st.textContent = "Pick the winner first."; return; }
+      var rejects = open.filter(function (a) { return !pick || a.key !== pick.key; });
+      var q = "Send results for " + r.name + ": " + (pick ? "1 selected (" + clip(pick.m.project, 50) + "), " : "") + rejects.length + " rejected?";
+      if (locked) q = "Applications are still open until " + cal(r.close) + ".\n\n" + q;
+      if (!confirm(q)) return;
+      send.disabled = true; var jobs = [], done = 0, fails = [];
+      if (pick) jobs.push([pick, "selected", wt.value]);
+      rejects.forEach(function (a) { jobs.push([a, "rejected", fill(rt.value, a)]); });
+      var chain = Promise.resolve();
+      jobs.forEach(function (j) { chain = chain.then(function () {
+        st.className = "st"; st.textContent = "Sending " + (done + 1) + " / " + jobs.length + " (" + j[1] + ": " + clip(j[0].m.project, 40) + ")… approve in your signer.";
+        return sendMeta(M, j[0], decisionMeta(j[0], j[1]), j[2], true).then(function () { done++; }, function (e) { fails.push(clip(j[0].m.project, 40) + ": " + e.message); });
+      }); });
+      chain.then(function () {
+        st.className = fails.length ? "st bad" : "st ok";
+        st.textContent = "Sent " + done + " of " + jobs.length + (fails.length ? ". Not sent: " + fails.join(" · ") + " (press again to retry those)" : ".");
+        if (!fails.length) setTimeout(function () { area.textContent = ""; render(); }, 1500); else send.disabled = false;
+      });
+    });
+  });
+  area.appendChild(prep); add(p, area);
+  return p;
+}
 function render() {
   if (!signer) return;
   if (busyCard()) { later = true; return; }
@@ -438,12 +519,14 @@ function render() {
   add(sum, h("span", null, h("b", { text: String(apps.length) }), " applications · " + cnt.open + " open · " + cnt.selected + " selected · " + cnt.paid + " paid · " + cnt.rejected + " rejected"));
   if (!apps.length) { list.appendChild(h("section", { class: "glass" }, h("p", { class: "note", text: Object.keys(cache.wraps).length ? "No applications in this round." : "Press “Load messages” to fetch and decrypt your Nostr DMs." }))); return; }
   var perNpub = {}; apps.forEach(function (a) { perNpub[a.from + a.m.round] = (perNpub[a.from + a.m.round] || 0) + 1; });
+  if (rid !== "all") list.appendChild(resultsPanel(M, rid, apps));
   var box = h("section", { class: "glass" }); list.appendChild(box);
   apps.forEach(function (a) { box.appendChild(card(M, a, perNpub[a.from + a.m.round] > 1)); });
   var again = function () { render(); };
-  var pending = all.filter(function (p) { return !(p in profiles); });
-  if (pending.length) loadProfiles(all).then(again);
-  else {
+  /* start each load once; a load that is already running re-renders when it is done (a re-render here must never loop) */
+  var pending = all.filter(function (p) { return !(p in profiles); }), fresh = pending.filter(function (p) { return !profWait[p]; });
+  if (fresh.length) loadProfiles(fresh).then(again);
+  else if (!pending.length) {
     var w = all.filter(function (p) { return !(p in wot); }), g = all.filter(function (p) { return !(p in ages); });
     if (follows && w.length) loadWot(all).then(again);
     if (g.length) pool(g, 2, loadAge).then(again);
@@ -455,6 +538,7 @@ function card(M, a, dup) {
   var badges = [pill(st.s === "open" ? "open" : st.s, st.s === "paid" ? "ok" : st.s === "selected" ? "warn" : st.s === "rejected" ? "bad" : "cy"),
     pill("via " + (m.via === "mesh" || m.via === "nsite" ? m.via : "other"), m.via === "mesh" ? "or" : m.via === "nsite" ? "cy" : ""),
     dup ? pill("more than one application from this npub", "bad") : null,
+    starCount(M, a.key) ? pill("★ " + (REVIEWERS.length ? starCount(M, a.key) + " of " + (REVIEWERS.length + 1) + " shortlisted" : "shortlisted"), "warn") : null,
     pill("NIP-05 at sending: " + (m.nip05_state || (m.nip05_ok ? "ok" : "bad")), m.nip05_state === "ok" || (!m.nip05_state && m.nip05_ok) ? "ok" : m.nip05_state === "unchecked" ? "warn" : "bad")];
   add(c, [h("div", { class: "row" }, h("h3", { text: clip(m.project || "(no project name)", 120) })), h("div", { style: "margin-top:6px" }, badges),
     personRow(a.from, h("div", { class: "note", text: "sent " + when(a.at) + " · round " + m.round }))]);
@@ -555,11 +639,11 @@ function actions(M, a, st, teamHex) {
     }).catch(function (e) { ps.className = "st bad"; ps.textContent = "No invoice: " + e.message; });
   }
   var row = h("div", { class: "row" });
-  if (st.s === "open") add(row, [h("button", { type: "button", class: "gold", text: "Select…", on: { click: function () { composer("selected"); } } }),
-    h("button", { type: "button", class: "red", text: "Reject…", on: { click: function () { composer("rejected"); } } })]);
+  var mine = starredBy(M, a.key, ADMIN), vst = h("span", { class: "st" });
+  if (st.s === "open") add(row, [h("button", { type: "button", class: mine ? "gold" : "", text: mine ? "★ Shortlisted · undo" : "☆ Shortlist", on: { click: function () { vote(a, mine ? "none" : "star", this, vst); } } }),
+    h("button", { type: "button", class: "red small", text: "Reject now…", on: { click: function () { composer("rejected"); } } }), vst]);
   if (st.s === "selected") add(row, [h("button", { type: "button", class: "gold", text: "Pay (invoice QR)", on: { click: payBox } }),
     h("button", { type: "button", class: "small", text: "Already paid: record it", on: { click: function () { composer("paid"); } } })]);
-  if (st.s === "rejected") add(row, h("button", { type: "button", class: "small", text: "Change to selected…", on: { click: function () { composer("selected"); } } }));
   add(box, [row, out]);
   return box;
 }
